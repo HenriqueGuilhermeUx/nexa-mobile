@@ -55,6 +55,7 @@ export default function RewardsInfoScreen() {
         </Text>
       </Card>
 
+      <ActionButton label="Consultar Nexa Rewards (piloto)" onPress={() => router.push('/(app)/rewards' as any)} />
       <ActionButton label="Voltar" variant="secondary" onPress={() => router.back()} />
     </Screen>
   );
