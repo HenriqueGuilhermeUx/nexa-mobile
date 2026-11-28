@@ -1,0 +1,68 @@
+name: Nexa Rewards visible on Wallet home — safe QA
+on:
+  push:
+    branches:
+      - fix/nexa-rewards-home-discovery-20261128
+    paths:
+      - 'src/components/AlignedLegacyApp.tsx'
+      - 'app/rewards-info.tsx'
+      - '.github/workflows/nexa-rewards-home-discovery-qa.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    env:
+      CI: 'true'
+      EXPO_PUBLIC_NEXA_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_RELEASE_CHANNEL: production
+      EXPO_PUBLIC_NEXA_ASSISTANT_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_MAYA_PREMIUM_ENABLED: 'false'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_RECURRING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ONBOARDING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_DOCWALLET_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_HEALTHWALLET_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Require exact production 10-percent OTA ancestry and UI-only changes
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
+          const base='e1065672be47f1914b4a8a3ec5d4e77736b54404';
+          assert.equal(cp.execFileSync('git',['merge-base',base,'HEAD'],{encoding:'utf8'}).trim(),base);
+          const changed=cp.execFileSync('git',['diff','--name-only',base,'HEAD'],{encoding:'utf8'}).trim().split('\n').filter(Boolean).sort();
+          const expected=['.github/workflows/nexa-rewards-home-discovery-qa.yml','app/rewards-info.tsx','src/components/AlignedLegacyApp.tsx'].sort();
+          assert.deepEqual(changed,expected,'No financial, native, auth or Wallet code modifications allowed');
+          const home=fs.readFileSync('src/components/AlignedLegacyApp.tsx','utf8');
+          const info=fs.readFileSync('app/rewards-info.tsx','utf8');
+          assert.match(home,/NEXA REWARDS · PRIVY EARN/);
+          assert.match(home,/Turbinar meu USDC/);
+          assert.match(home,/title="Nexa Rewards"/);
+          assert.doesNotMatch(home,/title="Aave"/);
+          assert.match(home,/router\.push\('\/rewards-info' as any\)/);
+          assert.match(info,/Consultar Nexa Rewards \(piloto\)/);
+          assert.match(info,/router\.push\('\/\(app\)\/rewards' as any\)/);
+          const authPaths=['app/_layout.tsx','app/sign-up.tsx','app/onboarding-wallet.tsx','app/(app)/rewards.tsx','app/(app)/new-order.tsx','src/lib/rewardsActions.ts','package.json','eas.json','app.json'];
+          for(const path of authPaths){
+            const previous=cp.execFileSync('git',['show',base+':'+path]);
+            const now=fs.readFileSync(path);
+            assert.ok(previous.equals(now),'Unexpected change to protected file: '+path);
+          }
+          console.log('NEXA_REWARDS_DISCOVERABLE_IN_HOME=true');
+          console.log('NO_FINANCIAL_LOGIC_CHANGES=true');
+          NODE
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: node scripts/validate-mobile-safety-v123.js
+      - run: npx expo export --platform android --output-dir dist-nexa-rewards-discovery-qa
