@@ -1,0 +1,108 @@
+name: Nexa first Pix R$10 — OTA Android production source-locked
+on:
+  push:
+    branches:
+      - release/nexa-first-pix-r10-ota-20261128
+    paths:
+      - '.github/workflows/nexa-first-pix-r10-production-ota.yml'
+permissions:
+  contents: read
+concurrency:
+  group: nexa-activation-ota-production
+  cancel-in-progress: false
+jobs:
+  production-ota:
+    runs-on: ubuntu-latest
+    timeout-minutes: 36
+    env:
+      CI: 'true'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_PUBLIC_NEXA_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_RELEASE_CHANNEL: production
+      EXPO_PUBLIC_NEXA_ASSISTANT_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_MAYA_PREMIUM_ENABLED: 'false'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_RECURRING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ONBOARDING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_DOCWALLET_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_HEALTHWALLET_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify QA-proven UI only on exact prior release and unchanged financial flows
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
+          const prior='649dcaff26145bcd1407217f2368c7039cccf606';
+          const merged='99b946552e1f73591491e0fabeeffea3f4b0c4c7';
+          const qa='ec1ec91014de8b687dd4eba48eb9a6e581da23e5';
+          assert.equal(cp.execFileSync('git',['merge-base',merged,'HEAD'],{encoding:'utf8'}).trim(),merged);
+          assert.equal(cp.execFileSync('git',['merge-base',qa,'HEAD'],{encoding:'utf8'}).trim(),qa);
+          const files=cp.execFileSync('git',['diff','--name-only',prior,'HEAD'],{encoding:'utf8'}).trim().split('\n').filter(Boolean).sort();
+          assert.deepEqual(files,[
+            '.github/workflows/nexa-first-pix-r10-qa.yml',
+            '.github/workflows/nexa-first-pix-r10-production-ota.yml',
+            'app/(app)/new-order.tsx',
+          ].sort());
+          const src=fs.readFileSync('app/(app)/new-order.tsx','utf8');
+          assert.match(src,/useState\('10'\)/);
+          assert.match(src,/\[10, 25, 50, 100\]\.map/);
+          assert.match(src,/Pix estiver habilitado para sua conta/);
+          assert.match(src,/parsed < 10/);
+          assert.match(src,/createWalletFirstPixCharge/);
+          assert.match(src,/getWalletFirstPixStatus/);
+          for(const path of ['app.json','eas.json','package.json','package-lock.json','app/sign-up.tsx','app/onboarding-wallet.tsx','src/lib/api.ts','src/lib/session.ts','src/components/AlignedLegacyApp.tsx','app/(app)/rewards.tsx']) {
+            assert.ok(cp.execFileSync('git',['show',prior+':'+path]).equals(fs.readFileSync(path)),'Financial/native source changed: '+path);
+          }
+          const app=JSON.parse(fs.readFileSync('app.json','utf8')).expo;
+          assert.equal(app.version,'2.0.43');
+          assert.equal(app.android.versionCode,148);
+          assert.equal(app.runtimeVersion.policy,'appVersion');
+          assert.equal(app.android.package,'br.com.trynexa.app');
+          console.log('FIRST_PIX_10_REWARDS_100_PERCENT_INHERITED=true');
+          console.log('FINANCIAL_AND_PRIVY_CODE_UNCHANGED=true');
+          NODE
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: node scripts/validate-mobile-safety-v123.js
+      - run: npx expo export --platform android --output-dir dist-first-pix-r10-production
+      - name: Abort on changed production Expo source or channel mapping
+        run: |
+          node <<'NODE'
+          (async()=>{
+            const token=process.env.EXPO_TOKEN;
+            if(!token)throw Error('EXPO_TOKEN unavailable');
+            const query='query($appId:String!){app{byId(appId:$appId){updateChannelByName(name:"production"){updateBranches(offset:0,limit:10){name}} prod:updateBranchByName(name:"production"){updates(offset:0,limit:10){id gitCommitHash platform group}}}}}';
+            const res=await fetch('https://api.expo.dev/graphql',{
+              method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+              body:JSON.stringify({query,variables:{appId:'b3faabec-283a-4ba2-88b5-f096304e68aa'}}),
+              signal:AbortSignal.timeout(20000),
+            });
+            const response=await res.json();
+            if(!res.ok||response.errors?.length)throw Error('Expo source verification unavailable');
+            const app=response.data?.app?.byId;
+            const branches=app?.updateChannelByName?.updateBranches?.map(x=>x.name)||[];
+            const prod=app?.prod?.updates?.find(x=>x.platform==='android');
+            if(branches.length!==1||branches[0]!=='production')throw Error('Expo channel mapping changed');
+            if(prod?.id!=='01a224df-1ae6-72e1-b790-123d2680cbe3')throw Error('Expo published newer Android update; abort to preserve it');
+            console.log('SOURCE_LOCKED_TO_LAST_100_PERCENT_REWARDS_OTA=true');
+          })().catch(e=>{console.error('EAS_RELEASE_BLOCKED: '+e.message);process.exitCode=1});
+          NODE
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: 27.9.0
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Publish first Pix UI to Android production (never force an active canary)
+        run: |
+          eas update --branch production --platform android --environment production --message "Nexa primeiro Pix R$10: acesso simples e liberação condicional; mantém Rewards, Privy e Wallet" --non-interactive
+      - name: Verify latest published update from Expo
+        run: eas update:list --branch production --limit 3 --non-interactive
