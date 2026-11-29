@@ -81,6 +81,9 @@ export default function NewOrderScreen() {
   const [copyFeedback, setCopyFeedback] = useState('');
   const [showTechnical, setShowTechnical] = useState(false);
   const [reviewing, setReviewing] = useState(false);
+  const [entryReadiness, setEntryReadiness] = useState<{ success: boolean; ready: boolean; message?: string; nextStep?: string } | null>(null);
+  const [checkingEntryReadiness, setCheckingEntryReadiness] = useState(false);
+  const entryBlocked = entryReadiness?.success === true && entryReadiness.ready === false;
 
   // Coarse, privacy-minimized telemetry: no amounts, Pix IDs, wallet details
   // or financial success assertions are ever sent by the client.
@@ -103,6 +106,30 @@ export default function NewOrderScreen() {
   useEffect(() => {
     trackJourney('deposit_screen_opened');
     // Once per screen entry, never on polling or component re-renders.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function refreshEntryReadiness() {
+    setCheckingEntryReadiness(true);
+    try {
+      const session = await loadNexaSession();
+      if (!session?.accessToken) {
+        setEntryReadiness(null);
+        return;
+      }
+      const status = await nexaApi.getWalletFirstPixEntryReadiness(session.accessToken);
+      setEntryReadiness(status);
+    } catch {
+      // The informative GET must not break the pre-existing backend-guarded Pix flow.
+      setEntryReadiness(null);
+    } finally {
+      setCheckingEntryReadiness(false);
+    }
+  }
+
+  useEffect(() => {
+    void refreshEntryReadiness();
+    // Only on screen mount. Customers can re-check after wallet/KYC completion.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -367,6 +394,21 @@ export default function NewOrderScreen() {
         </Text>
       </Card>
 
+      {entryBlocked ? (
+        <Card>
+          <Text style={styles.ruleTitle}>Antes do primeiro Pix</Text>
+          <Text style={styles.ruleText}>
+            {entryReadiness?.message || 'A ativação do Pix ainda não foi concluída para esta conta.'}
+          </Text>
+          <ActionButton
+            label="Verificar novamente"
+            variant="secondary"
+            loading={checkingEntryReadiness}
+            onPress={refreshEntryReadiness}
+          />
+        </Card>
+      ) : null}
+
       <Pressable
         style={styles.recurringCard}
         onPress={() => router.push('/open-finance-recurring' as any)}
@@ -414,7 +456,7 @@ export default function NewOrderScreen() {
       {!reviewing ? (
         <ActionButton
           label="Continuar"
-          disabled={loading}
+          disabled={loading || entryBlocked}
           onPress={reviewAmount}
         />
       ) : (
@@ -427,6 +469,7 @@ export default function NewOrderScreen() {
           <ActionButton
             label="Gerar Pix"
             loading={loading}
+            disabled={loading || entryBlocked}
             onPress={submit}
           />
           <ActionButton

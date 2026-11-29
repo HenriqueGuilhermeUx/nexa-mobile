@@ -1,0 +1,74 @@
+name: Nexa Pix readiness Android — isolated source QA
+on:
+  push:
+    branches:
+      - feat/nexa-pix-readiness-android-20261129
+    paths:
+      - 'app/(app)/new-order.tsx'
+      - 'src/lib/api.ts'
+      - '.github/workflows/nexa-pix-readiness-android-qa.yml'
+  pull_request:
+    paths:
+      - 'app/(app)/new-order.tsx'
+      - 'src/lib/api.ts'
+      - '.github/workflows/nexa-pix-readiness-android-qa.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_NEXA_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_RELEASE_CHANNEL: production
+      EXPO_PUBLIC_NEXA_ASSISTANT_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_MAYA_PREMIUM_ENABLED: 'false'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_RECURRING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ONBOARDING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_DOCWALLET_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_HEALTHWALLET_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify only Pix readiness view and GET API changed from successful Android OTA
+        run: |
+          node <<'NODE'
+          const assert=require('node:assert/strict'),fs=require('node:fs'),cp=require('node:child_process');
+          const base='6a48ad437310bac26d46cb3a20d03f8e8bfb446e';
+          assert.equal(cp.execFileSync('git',['merge-base',base,'HEAD'],{encoding:'utf8'}).trim(),base);
+          const changed=cp.execFileSync('git',['diff','--name-only',base,'HEAD'],{encoding:'utf8'}).trim().split('\n').filter(Boolean).sort();
+          assert.deepEqual(changed,['app/(app)/new-order.tsx','src/lib/api.ts','.github/workflows/nexa-pix-readiness-android-qa.yml'].sort());
+          const screen=fs.readFileSync('app/(app)/new-order.tsx','utf8');
+          const api=fs.readFileSync('src/lib/api.ts','utf8');
+          assert.match(api,/getWalletFirstPixEntryReadiness/);
+          assert.match(api,/\/fiat-deposit\/wallet-first\/entry-readiness/);
+          assert.match(api,/createWalletFirstPixCharge/);
+          assert.match(screen,/refreshEntryReadiness/);
+          assert.match(screen,/entryReadiness\?\.success === true && entryReadiness\.ready === false/);
+          assert.match(screen,/disabled=\{loading \|\| entryBlocked\}/);
+          assert.match(screen,/\[10, 25, 50, 100\]/);
+          assert.match(screen,/nexaApi\.createWalletFirstPixCharge/);
+          assert.match(screen,/nexaApi\.getWalletFirstPixStatus/);
+          for(const path of ['app.json','eas.json','package.json','package-lock.json','src/lib/session.ts','src/components/AlignedLegacyApp.tsx','app/(app)/rewards.tsx']){
+            assert.ok(cp.execFileSync('git',['show',base+':'+path]).equals(fs.readFileSync(path)),'Protected financial/native source changed: '+path);
+          }
+          const app=JSON.parse(fs.readFileSync('app.json','utf8')).expo;
+          assert.equal(app.version,'2.0.43');
+          assert.equal(app.android.versionCode,148);
+          console.log('READINESS_ONLY_NO_FINANCIAL_CHANGES=true');
+          NODE
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: node scripts/validate-mobile-safety-v123.js
+      - run: npx expo export --platform android --output-dir dist-nexa-pix-readiness-qa
