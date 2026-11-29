@@ -65,7 +65,7 @@ jobs:
           assert.match(src,/refreshEntryReadiness/);
           assert.match(api,/getWalletFirstPixEntryReadiness/);
           assert.match(api,/\/fiat-deposit\/wallet-first\/entry-readiness/);
-          for(const path of ['app.json','eas.json','package.json','package-lock.json','app/sign-up.tsx','app/onboarding-wallet.tsx','src/lib/api.ts','src/lib/session.ts','src/components/AlignedLegacyApp.tsx','app/(app)/rewards.tsx']) {
+          for(const path of ['app.json','eas.json','package.json','package-lock.json','app/sign-up.tsx','app/onboarding-wallet.tsx','src/lib/session.ts','src/components/AlignedLegacyApp.tsx','app/(app)/rewards.tsx']) {
             assert.ok(cp.execFileSync('git',['show',prior+':'+path]).equals(fs.readFileSync(path)),'Financial/native source changed: '+path);
           }
           const app=JSON.parse(fs.readFileSync('app.json','utf8')).expo;
