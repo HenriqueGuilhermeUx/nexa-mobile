@@ -52,7 +52,7 @@ jobs:
             '.github/workflows/nexa-pix-readiness-android-qa.yml',
             '.github/workflows/nexa-pix-readiness-production-ota.yml',
             'app/(app)/new-order.tsx',
-            
+            'src/lib/api.ts',
           ].sort());
           const src=fs.readFileSync('app/(app)/new-order.tsx','utf8');
           const api=fs.readFileSync('src/lib/api.ts','utf8');
