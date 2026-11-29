@@ -72,7 +72,7 @@ function stageRank(stage: PixStage) {
 }
 
 export default function NewOrderScreen() {
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState('10');
   const [loading, setLoading] = useState(false);
   const [checkingPix, setCheckingPix] = useState(false);
   const [error, setError] = useState('');
@@ -357,7 +357,7 @@ export default function NewOrderScreen() {
       <Eyebrow>ADICIONAR</Eyebrow>
       <Title>Adicionar com Pix</Title>
       <Paragraph>
-        Adicione reais à sua experiência Nexa usando Pix. O valor confirmado entra em USDC na sua wallet.
+        Se o Pix estiver habilitado para sua conta, você pode começar com R$ 10. Você confirma no banco; a Nexa acompanha a conversão em USDC.
       </Paragraph>
 
       <Card>
@@ -395,7 +395,7 @@ export default function NewOrderScreen() {
         placeholder="R$ 0,00"
       />
       <View style={styles.quickRow}>
-        {[100, 250, 500, 1000].map((value) => (
+        {[10, 25, 50, 100].map((value) => (
           <Pressable
             key={value}
             onPress={() => {

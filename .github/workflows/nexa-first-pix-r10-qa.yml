@@ -1,0 +1,67 @@
+name: Nexa first Pix from R$10 — exact release-source QA
+on:
+  push:
+    branches:
+      - feat/nexa-first-pix-r10-ux-20261128
+    paths:
+      - 'app/(app)/new-order.tsx'
+      - '.github/workflows/nexa-first-pix-r10-qa.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    env:
+      CI: 'true'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_NEXA_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_RELEASE_CHANNEL: production
+      EXPO_PUBLIC_NEXA_ASSISTANT_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_MAYA_PREMIUM_ENABLED: 'false'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_RECURRING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ONBOARDING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_DOCWALLET_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_HEALTHWALLET_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify exact active release ancestry and deposit-UX-only source
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
+          const base='649dcaff26145bcd1407217f2368c7039cccf606';
+          assert.equal(cp.execFileSync('git',['merge-base',base,'HEAD'],{encoding:'utf8'}).trim(),base);
+          const files=cp.execFileSync('git',['diff','--name-only',base,'HEAD'],{encoding:'utf8'}).trim().split('\n').filter(Boolean).sort();
+          assert.deepEqual(files,['.github/workflows/nexa-first-pix-r10-qa.yml','app/(app)/new-order.tsx'].sort());
+          const src=fs.readFileSync('app/(app)/new-order.tsx','utf8');
+          assert.match(src,/useState\('10'\)/);
+          assert.match(src,/\[10, 25, 50, 100\]\.map/);
+          assert.match(src,/parsed < 10/);
+          assert.match(src,/createWalletFirstPixCharge/);
+          assert.match(src,/getWalletFirstPixStatus/);
+          assert.match(src,/começar com R\$ 10/);
+          assert.match(src,/Pix estiver habilitado para sua conta/);
+          assert.match(src,/Você confirma no banco/);
+          for(const path of ['app.json','eas.json','package.json','package-lock.json','app/sign-up.tsx','app/onboarding-wallet.tsx','src/lib/api.ts','src/lib/session.ts','src/components/AlignedLegacyApp.tsx','app/(app)/rewards.tsx']) {
+            assert.ok(cp.execFileSync('git',['show',base+':'+path]).equals(fs.readFileSync(path)),'Protected file changed: '+path);
+          }
+          const app=JSON.parse(fs.readFileSync('app.json','utf8')).expo;
+          assert.equal(app.version,'2.0.43');
+          assert.equal(app.android.versionCode,148);
+          assert.equal(app.runtimeVersion.policy,'appVersion');
+          console.log('NEXA_FIRST_PIX_R10_UI_ONLY=true');
+          NODE
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: node scripts/validate-mobile-safety-v123.js
+      - run: npx expo export --platform android --output-dir dist-nexa-first-pix-r10-qa
