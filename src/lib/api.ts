@@ -499,6 +499,18 @@ export const nexaApi = {
     });
   },
 
+  getWalletFirstPixEntryReadiness(accessToken: string) {
+    return request<{
+      success: boolean;
+      ready: boolean;
+      nextStep?: string;
+      message?: string;
+      minimumBrl?: number;
+      financialAction?: false;
+      chargeCreated?: false;
+    }>('/fiat-deposit/wallet-first/entry-readiness', { accessToken });
+  },
+
   createWalletFirstPixCharge(accessToken: string, amountBrl: number) {
     return request<any>('/fiat-deposit/woovi/create-charge', {
       method: 'POST',
