@@ -357,7 +357,7 @@ export default function NewOrderScreen() {
       <Eyebrow>ADICIONAR</Eyebrow>
       <Title>Adicionar com Pix</Title>
       <Paragraph>
-        Comece com R$ 10, se preferir. Você confirma o Pix no seu banco, e a Nexa acompanha a conversão em USDC.
+        Se o Pix estiver habilitado para sua conta, você pode começar com R$ 10. Você confirma no banco; a Nexa acompanha a conversão em USDC.
       </Paragraph>
 
       <Card>
