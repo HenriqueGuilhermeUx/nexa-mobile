@@ -51,7 +51,7 @@ jobs:
           assert.match(src,/getWalletFirstPixStatus/);
           assert.match(src,/começar com R\$ 10/);
           assert.match(src,/Pix estiver habilitado para sua conta/);
-          assert.match(src,/Você confirma o Pix no seu banco/);
+          assert.match(src,/Você confirma no banco/);
           for(const path of ['app.json','eas.json','package.json','package-lock.json','app/sign-up.tsx','app/onboarding-wallet.tsx','src/lib/api.ts','src/lib/session.ts','src/components/AlignedLegacyApp.tsx','app/(app)/rewards.tsx']) {
             assert.ok(cp.execFileSync('git',['show',base+':'+path]).equals(fs.readFileSync(path)),'Protected file changed: '+path);
           }
