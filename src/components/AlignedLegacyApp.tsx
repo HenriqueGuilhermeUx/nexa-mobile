@@ -1300,19 +1300,19 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
 
         <TouchableOpacity
           accessibilityRole="button"
-          accessibilityLabel="Conhecer Aave, simular risco e consultar opções sem movimentar dinheiro"
+          accessibilityLabel="Conhecer Nexa Rewards e consultar disponibilidade sem movimentar dinheiro"
           style={styles.assistantHomeCard}
           activeOpacity={0.84}
-          onPress={() => router.push('/(app)/aave-info' as any)}
+          onPress={() => router.push('/rewards-info' as any)}
         >
           <View style={styles.assistantHomeIcon}>
             <Text style={styles.assistantHomeIconText}>◈</Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.assistantHomeKicker}>AAVE NA NEXA · INFORMATIVO</Text>
-            <Text style={styles.assistantHomeTitle}>Explore rendimento e crédito</Text>
+            <Text style={styles.assistantHomeKicker}>NEXA REWARDS · PRIVY EARN</Text>
+            <Text style={styles.assistantHomeTitle}>Turbinar meu USDC</Text>
             <Text style={styles.assistantHomeText}>
-              Entenda as opções e simule riscos. Aplicar e pedir crédito ainda não estão habilitados.
+              Conheça o programa opcional via Privy Earn/Morpho, confira sua elegibilidade e entenda os riscos. Movimentações seguem em piloto autorizado.
             </Text>
           </View>
           <Text style={styles.assistantHomeArrow}>›</Text>
@@ -1787,7 +1787,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
         <Card>
           <Text style={styles.highlightTitle}>Rewards Wallet‑First</Text>
           <Text style={styles.highlightText}>
-            Separe uma parte do seu USDC. O valor fica bloqueado enquanto participa e a Nexa cuida das etapas técnicas.
+            Confira as condições para aplicar USDC voluntariamente em vault de terceiro via Privy Earn, sempre com autorização individual. Rendimento variável e sem garantia.
           </Text>
           <PrimaryButton
             title="Abrir Rewards"
@@ -1857,11 +1857,11 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           />
           <MenuTile
             icon="✦"
-            title="Rewards"
-            subtitle="Turbinar USDC"
+            title="Nexa Rewards"
+            subtitle="Turbinar USDC · opcional"
             onPress={() => router.push('/(app)/rewards' as any)}
           />
-          <MenuTile icon="◈" title="Aave" subtitle="Investimentos e crédito · prévia" onPress={() => router.push('/(app)/aave-info' as any)} />
+          
           <MenuTile icon="⌁" title="Segurança" subtitle="Biometria e proteção" onPress={() => router.push('/security')} />
         </View>
 

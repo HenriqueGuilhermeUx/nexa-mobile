@@ -1,0 +1,89 @@
+name: Nexa Rewards visible home — Expo Android QA before 100pct
+on:
+  push:
+    branches:
+      - fix/nexa-rewards-home-discovery-20261128
+    paths:
+      - '.github/workflows/nexa-rewards-100-qa-20261128.yml'
+permissions:
+  contents: read
+concurrency:
+  group: nexa-rewards-home-qa-20261128
+  cancel-in-progress: false
+jobs:
+  publish-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    env:
+      CI: 'true'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_PUBLIC_NEXA_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_RELEASE_CHANNEL: production
+      EXPO_PUBLIC_NEXA_ASSISTANT_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_MAYA_PREMIUM_ENABLED: 'false'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_RECURRING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ONBOARDING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_DOCWALLET_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_HEALTHWALLET_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify OTA source stems from previous exact 10 percent release
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
+          const base='e1065672be47f1914b4a8a3ec5d4e77736b54404';
+          assert.equal(cp.execFileSync('git',['merge-base',base,'HEAD'],{encoding:'utf8'}).trim(),base);
+          const diff=cp.execFileSync('git',['diff','--name-only',base,'HEAD'],{encoding:'utf8'}).trim().split('\n').filter(Boolean).sort();
+          const allowed=[
+            '.github/workflows/nexa-rewards-home-discovery-qa.yml',
+            '.github/workflows/nexa-rewards-100-qa-20261128.yml',
+            'app/(app)/_layout.tsx',
+            'app/(app)/aave-info.tsx',
+            'app/rewards-info.tsx',
+            'src/components/AlignedLegacyApp.tsx',
+          ].sort();
+          assert.deepEqual(diff,allowed);
+          const home=fs.readFileSync('src/components/AlignedLegacyApp.tsx','utf8');
+          const historical=fs.readFileSync('app/(app)/aave-info.tsx','utf8');
+          assert.match(home,/NEXA REWARDS · PRIVY EARN/);
+          assert.match(home,/title="Nexa Rewards"/);
+          assert.doesNotMatch(home,/AAVE NA NEXA|title="Aave"/);
+          assert.match(historical,/Redirect href="\/rewards-info"/);
+          const protectedFiles=[
+            'app.json','eas.json','package.json','package-lock.json',
+            'app/_layout.tsx','app/sign-up.tsx','app/onboarding-wallet.tsx',
+            'app/(app)/rewards.tsx','app/(app)/new-order.tsx',
+            'src/lib/rewardsActions.ts','src/lib/session.ts',
+          ];
+          for(const path of protectedFiles)assert.ok(
+            cp.execFileSync('git',['show',base+':'+path]).equals(fs.readFileSync(path)),path+' changed');
+          const app=JSON.parse(fs.readFileSync('app.json','utf8')).expo;
+          assert.equal(app.version,'2.0.43');
+          assert.equal(app.android.versionCode,148);
+          assert.equal(app.runtimeVersion.policy,'appVersion');
+          console.log('ALIGNED_WITH_CURRENT_10_PERCENT_CANARY=true');
+          console.log('NO_PRIVY_KYC_PIX_FINANCIAL_SOURCE_CHANGES=true');
+          NODE
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: node scripts/validate-mobile-safety-v123.js
+      - run: npx expo export --platform android --output-dir dist-nexa-rewards-home-qa
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: 27.9.0
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Publish QA only, leave active production rollout untouched
+        run: eas update --branch nexa-rewards-home-qa-20261128 --platform android --environment production --message "Nexa Rewards home CTA and Aave presentation retirement (QA)" --non-interactive
+      - name: Read back new QA update
+        run: eas update:list --branch nexa-rewards-home-qa-20261128 --limit 2 --non-interactive
