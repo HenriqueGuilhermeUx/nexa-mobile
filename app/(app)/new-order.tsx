@@ -428,22 +428,6 @@ export default function NewOrderScreen() {
         </Card>
       ) : null}
 
-      <Pressable
-        style={styles.recurringCard}
-        onPress={() => router.push('/open-finance-recurring' as any)}
-      >
-        <View style={styles.recurringBadge}>
-          <Text style={styles.recurringBadgeText}>AUTO</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.recurringTitle}>Quer adicionar todo mês?</Text>
-          <Text style={styles.recurringText}>
-            Configure uma recorrência via Open Finance e escolha valor e dia do mês.
-          </Text>
-        </View>
-        <Text style={styles.recurringArrow}>›</Text>
-      </Pressable>
-
       <Field
         label="Quanto você quer adicionar?"
         value={amount}
@@ -474,7 +458,7 @@ export default function NewOrderScreen() {
 
       {!reviewing ? (
         <ActionButton
-          label="Continuar"
+          label="Revisar valor"
           disabled={loading || entryBlocked}
           onPress={reviewAmount}
         />
@@ -499,6 +483,22 @@ export default function NewOrderScreen() {
           />
         </Card>
       )}
+      <Pressable
+        style={styles.recurringCard}
+        onPress={() => router.push('/open-finance-recurring' as any)}
+      >
+        <View style={styles.recurringBadge}>
+          <Text style={styles.recurringBadgeText}>AUTO</Text>
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.recurringTitle}>Quer adicionar todo mês?</Text>
+          <Text style={styles.recurringText}>
+            Configure uma recorrência via Open Finance e escolha valor e dia do mês.
+          </Text>
+        </View>
+        <Text style={styles.recurringArrow}>›</Text>
+      </Pressable>
+
       <ActionButton
         label="Trazer dinheiro via Open Finance"
         variant="secondary"
