@@ -1790,6 +1790,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
             onPress={() => router.push('/(app)/rewards' as any)}
           />
           <MenuTile icon="⌁" title="Segurança" subtitle="Biometria e proteção" onPress={() => router.push('/security')} />
+          <MenuTile icon="%" title="Imposto de Renda" subtitle="Cripto no IR" onPress={() => router.push('/tax-report' as any)} />
         </View>
 
         <Text style={styles.menuSectionLabel}>ATENDIMENTO</Text>

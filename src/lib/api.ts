@@ -255,6 +255,41 @@ export interface NexaIdAccessTokenResponse {
   message?: string;
 }
 
+export interface CryptoTaxMonth {
+  month: string;
+  alienationsBrl: number;
+  gainsBrl: number;
+  lossesBrl: number;
+  exempt: boolean;
+  exemptGainBrl: number;
+  taxableGainBrl: number;
+  taxBrl: number;
+  darfCode: string | null;
+  darfDueDate: string | null;
+}
+
+export interface CryptoTaxHolding {
+  asset: string;
+  quantity: number;
+  costBrl: number;
+  averageCostBrl: number;
+  irpfGroup: string;
+  irpfCode: string;
+  irpfCodeLabel: string;
+  mustDeclare: boolean;
+  discriminacao: string;
+}
+
+export interface CryptoTaxReport {
+  year: number;
+  months: CryptoTaxMonth[];
+  openingHoldings: CryptoTaxHolding[];
+  closingHoldings: CryptoTaxHolding[];
+  totals: { alienationsBrl: number; exemptGainBrl: number; taxableGainBrl: number; taxBrl: number };
+  pending: Array<{ operationId: string; at: string; reason: string }>;
+  notes: string[];
+}
+
 export function tokensFromLogin(response: LoginResponse) {
   const accessToken =
     response.accessToken ||
@@ -473,6 +508,10 @@ export const nexaApi = {
 
   listPixRedemptions(accessToken: string) {
     return request<PixRedemption[]>('/payment/user', { accessToken });
+  },
+
+  getCryptoTaxReport(accessToken: string, year: number) {
+    return request<CryptoTaxReport>(`/tax-report/crypto?year=${year}`, { accessToken });
   },
 
   listFiatDeposits(accessToken: string) {
