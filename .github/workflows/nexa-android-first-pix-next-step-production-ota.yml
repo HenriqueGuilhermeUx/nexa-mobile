@@ -1,0 +1,124 @@
+name: Nexa first Pix next-step Android — production OTA source-locked
+on:
+  push:
+    branches:
+      - release/nexa-android-pix-next-step-ota-20261202
+    paths:
+      - '.github/workflows/nexa-android-first-pix-next-step-production-ota.yml'
+permissions:
+  contents: read
+concurrency:
+  group: nexa-activation-ota-production
+  cancel-in-progress: false
+jobs:
+  production-ota:
+    runs-on: ubuntu-latest
+    timeout-minutes: 36
+    env:
+      CI: 'true'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_PUBLIC_NEXA_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_RELEASE_CHANNEL: production
+      EXPO_PUBLIC_NEXA_ASSISTANT_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_MAYA_PREMIUM_ENABLED: 'false'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_RECURRING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ONBOARDING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_DOCWALLET_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_HEALTHWALLET_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify exact production OTA ancestry and unchanged financial, Privy and native code
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
+          const prior='aee3aeda8bf4d03aaa26e036d65cb2934d015f64';
+          const merged='3a6d8378a83d31edfdc5da1c659e4c5e5d080382';
+          const git=(...args)=>cp.execFileSync('git',args,{encoding:'utf8'}).trim();
+          assert.equal(git('merge-base',merged,'HEAD'),merged,'Merged audited change required');
+          assert.equal(git('merge-base',prior,'HEAD'),prior,'Published Expo source required');
+          const files=git('diff','--name-only',prior,'HEAD').split('\n').filter(Boolean).sort();
+          assert.deepEqual(files,[
+            '.github/workflows/nexa-android-pix-next-step-qa.yml',
+            '.github/workflows/nexa-pix-readiness-android-qa.yml',
+            '.github/workflows/nexa-android-first-pix-next-step-production-ota.yml',
+            'app/(app)/new-order.tsx',
+          ].sort());
+          const source=fs.readFileSync('app/(app)/new-order.tsx','utf8');
+          const legacyCI=fs.readFileSync('.github/workflows/nexa-pix-readiness-android-qa.yml','utf8');
+          assert.match(legacyCI,/release\/nexa-first-pix-r10-ota-20261128/);
+          assert.match(source,/PIX_ACTIVATION_ACTIONS/);
+          assert.match(source,/entryReadiness\?\.success === true && entryReadiness.ready === false/);
+          assert.match(source,/const activationAction = entryBlocked \? PIX_ACTIVATION_ACTIONS/);
+          assert.match(source,/onPress=\{\(\) => router.push\(activationAction.route as any\)\}/);
+          assert.match(source,/route: '\/wallet-ownership'/);
+          assert.match(source,/route: '\/onboarding-wallet'/);
+          assert.match(source,/route: '\/kyc'/);
+          assert.match(source,/label="Revisar valor"/);
+          assert.ok(source.indexOf('label="Quanto você quer adicionar?"') <
+            source.indexOf('style={styles.recurringCard}'), 'First Pix must precede recurring');
+          assert.match(source,/getWalletFirstPixEntryReadiness/);
+          assert.match(source,/createWalletFirstPixCharge/);
+          assert.match(source,/getWalletFirstPixStatus/);
+          assert.match(source,/\[10, 25, 50, 100\]\.map/);
+          for(const path of [
+            'app.json','eas.json','package.json','package-lock.json',
+            'app/sign-up.tsx','app/kyc.tsx','app/onboarding-wallet.tsx',
+            'app/wallet-ownership.tsx','src/lib/api.ts','src/lib/session.ts',
+            'src/components/AlignedLegacyApp.tsx','app/(app)/rewards.tsx',
+          ]) {
+            assert.ok(cp.execFileSync('git',['show',prior+':'+path]).equals(fs.readFileSync(path)),
+              'Protected financial/native source changed: '+path);
+          }
+          const app=JSON.parse(fs.readFileSync('app.json','utf8')).expo;
+          assert.equal(app.version,'2.0.43');
+          assert.equal(app.android.versionCode,148);
+          assert.equal(app.runtimeVersion.policy,'appVersion');
+          assert.equal(app.android.package,'br.com.trynexa.app');
+          console.log('PIX_RECOVERY_WITH_FINANCIAL_AND_PRIVY_CODE_UNCHANGED=true');
+          NODE
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: node scripts/validate-mobile-safety-v123.js
+      - run: npx expo export --platform android --output-dir dist-nexa-pix-readiness-production
+      - name: Abort on changed production Expo source or channel mapping
+        run: |
+          node <<'NODE'
+          (async()=>{
+            const token=process.env.EXPO_TOKEN;
+            if(!token)throw Error('EXPO_TOKEN unavailable');
+            const query='query($appId:String!){app{byId(appId:$appId){updateChannelByName(name:"production"){updateBranches(offset:0,limit:10){name}} prod:updateBranchByName(name:"production"){updates(offset:0,limit:10){id gitCommitHash platform group}}}}}';
+            const res=await fetch('https://api.expo.dev/graphql',{
+              method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+              body:JSON.stringify({query,variables:{appId:'b3faabec-283a-4ba2-88b5-f096304e68aa'}}),
+              signal:AbortSignal.timeout(20000),
+            });
+            const response=await res.json();
+            if(!res.ok||response.errors?.length)throw Error('Expo source verification unavailable');
+            const app=response.data?.app?.byId;
+            const branches=app?.updateChannelByName?.updateBranches?.map(x=>x.name)||[];
+            const prod=app?.prod?.updates?.find(x=>x.platform==='android');
+            if(branches.length!==1||branches[0]!=='production')throw Error('Expo channel mapping changed');
+            if(prod?.id!=='01a22889-fe8a-7fac-b9fc-8240374e9f70')throw Error('Expo published newer Android update; abort to preserve it');
+            console.log('SOURCE_LOCKED_TO_LAST_20261129_PIX_READINESS_OTA=true');
+          })().catch(e=>{console.error('EAS_RELEASE_BLOCKED: '+e.message);process.exitCode=1});
+          NODE
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: 27.9.0
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Publish verified first-Pix activation recovery to Android production
+        run: |
+          eas update --branch production --platform android --environment production --message "Nexa Pix: próximo passo de ativação e revisão de valor antes da recorrência; mantém carteira Privy Rewards e pagamentos" --non-interactive
+      - name: Verify latest published update from Expo
+        run: eas update:list --branch production --limit 3 --non-interactive
