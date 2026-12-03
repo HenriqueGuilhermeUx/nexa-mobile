@@ -1,0 +1,92 @@
+name: Nexa Android Pix next-step — production-source-safe QA
+on:
+  push:
+    branches:
+      - feat/nexa-android-pix-next-step-20261202
+  pull_request:
+    branches:
+      - release/nexa-pix-readiness-ota-20261129
+    paths:
+      - 'app/(app)/new-order.tsx'
+      - '.github/workflows/nexa-android-pix-next-step-qa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_NEXA_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_RELEASE_CHANNEL: production
+      EXPO_PUBLIC_NEXA_ASSISTANT_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_MAYA_PREMIUM_ENABLED: 'false'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_RECURRING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ONBOARDING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_DOCWALLET_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_HEALTHWALLET_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify only existing-route guidance changed from verified Android production OTA
+        shell: bash
+        run: |
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const fs=require('node:fs');
+          const cp=require('node:child_process');
+          const base='aee3aeda8bf4d03aaa26e036d65cb2934d015f64';
+          const run=(...args)=>cp.execFileSync('git',args,{encoding:'utf8'}).trim();
+          assert.equal(run('merge-base',base,'HEAD'),base);
+          const changed=run('diff','--name-only',base+'...HEAD').split('\n').filter(Boolean).sort();
+          assert.deepEqual(changed,[
+            '.github/workflows/nexa-android-pix-next-step-qa.yml',
+            'app/(app)/new-order.tsx',
+          ].sort());
+          for(const file of [
+            'app.json','eas.json','package.json','package-lock.json',
+            'app/(app)/index.tsx','src/components/AlignedLegacyApp.tsx',
+            'src/lib/api.ts','src/lib/session.ts','app/kyc.tsx',
+            'app/onboarding-wallet.tsx','app/wallet-ownership.tsx',
+            'app/(app)/rewards.tsx',
+          ]) {
+            const original=cp.execFileSync('git',['show',base+':'+file]);
+            assert.ok(original.equals(fs.readFileSync(file)),'Protected file changed: '+file);
+          }
+          const app=JSON.parse(fs.readFileSync('app.json','utf8')).expo;
+          assert.equal(app.version,'2.0.43');
+          assert.equal(app.android.versionCode,148);
+          assert.equal(app.runtimeVersion.policy,'appVersion');
+          const screen=fs.readFileSync('app/(app)/new-order.tsx','utf8');
+          assert.match(screen,/PIX_ACTIVATION_ACTIONS/);
+          assert.match(screen,/complete_kyc: \{ label: 'Continuar verificação de identidade', route: '\/kyc' \}/);
+          assert.match(screen,/link_privy_wallet: \{ label: 'Vincular minha carteira Privy', route: '\/onboarding-wallet' \}/);
+          assert.match(screen,/verify_wallet_ownership: \{ label: 'Confirmar titularidade da carteira', route: '\/wallet-ownership' \}/);
+          assert.match(screen,/finish_wallet_activation: \{ label: 'Concluir ativação da carteira', route: '\/onboarding-wallet' \}/);
+          assert.match(screen,/entryReadiness\?\.success === true && entryReadiness.ready === false/);
+          assert.match(screen,/const activationAction = entryBlocked \? PIX_ACTIVATION_ACTIONS/);
+          assert.match(screen,/onPress=\{\(\) => router.push\(activationAction.route as any\)\}/);
+          assert.match(screen,/Esta etapa não gera Pix e não exige depósito/);
+          assert.match(screen,/disabled=\{loading \|\| entryBlocked\}/);
+          assert.match(screen,/getWalletFirstPixEntryReadiness/);
+          assert.match(screen,/createWalletFirstPixCharge/);
+          assert.match(screen,/getWalletFirstPixStatus/);
+          assert.match(screen,/\[10, 25, 50, 100\]\.map/);
+          console.log('PIX_NEXT_STEP_GUIDANCE_SAFE=true');
+          NODE
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: node scripts/validate-mobile-safety-v123.js
+      - run: npx expo export --platform android --output-dir dist-nexa-pix-next-step-qa
