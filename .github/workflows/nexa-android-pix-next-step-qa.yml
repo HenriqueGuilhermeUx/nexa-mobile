@@ -53,8 +53,13 @@ jobs:
           const changed=run('diff','--name-only',base+'...HEAD').split('\n').filter(Boolean).sort();
           assert.deepEqual(changed,[
             '.github/workflows/nexa-android-pix-next-step-qa.yml',
+            '.github/workflows/nexa-pix-readiness-android-qa.yml',
             'app/(app)/new-order.tsx',
           ].sort());
+          const legacyCI=fs.readFileSync('.github/workflows/nexa-pix-readiness-android-qa.yml','utf8');
+          assert.match(legacyCI,/release\/nexa-first-pix-r10-ota-20261128/);
+          assert.match(legacyCI,/const base='6a48ad437310bac26d46cb3a20d03f8e8bfb446e'/);
+          assert.match(legacyCI,/npm run typecheck/);
           for(const file of [
             'app.json','eas.json','package.json','package-lock.json',
             'app/(app)/index.tsx','src/components/AlignedLegacyApp.tsx',
@@ -71,6 +76,8 @@ jobs:
           assert.equal(app.runtimeVersion.policy,'appVersion');
           const screen=fs.readFileSync('app/(app)/new-order.tsx','utf8');
           assert.match(screen,/PIX_ACTIVATION_ACTIONS/);
+          assert.ok(screen.indexOf('label="Quanto você quer adicionar?"') < screen.indexOf('style={styles.recurringCard}'),'Pix first before recurring');
+          assert.match(screen,/label="Revisar valor"/);
           assert.match(screen,/complete_kyc: \{ label: 'Continuar verificação de identidade', route: '\/kyc' \}/);
           assert.match(screen,/link_privy_wallet: \{ label: 'Vincular minha carteira Privy', route: '\/onboarding-wallet' \}/);
           assert.match(screen,/verify_wallet_ownership: \{ label: 'Confirmar titularidade da carteira', route: '\/wallet-ownership' \}/);
