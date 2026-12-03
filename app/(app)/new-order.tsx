@@ -71,6 +71,15 @@ function stageRank(stage: PixStage) {
   return 0;
 }
 
+// Recovery is navigation to the app's existing verified onboarding routes.
+// This mapping is informational: it cannot enable Pix or bypass server gates.
+const PIX_ACTIVATION_ACTIONS: Record<string, { label: string; route: string }> = {
+  complete_kyc: { label: 'Continuar verificação de identidade', route: '/kyc' },
+  link_privy_wallet: { label: 'Vincular minha carteira Privy', route: '/onboarding-wallet' },
+  verify_wallet_ownership: { label: 'Confirmar titularidade da carteira', route: '/wallet-ownership' },
+  finish_wallet_activation: { label: 'Concluir ativação da carteira', route: '/onboarding-wallet' },
+};
+
 export default function NewOrderScreen() {
   const [amount, setAmount] = useState('10');
   const [loading, setLoading] = useState(false);
@@ -84,6 +93,7 @@ export default function NewOrderScreen() {
   const [entryReadiness, setEntryReadiness] = useState<{ success: boolean; ready: boolean; message?: string; nextStep?: string } | null>(null);
   const [checkingEntryReadiness, setCheckingEntryReadiness] = useState(false);
   const entryBlocked = entryReadiness?.success === true && entryReadiness.ready === false;
+  const activationAction = entryBlocked ? PIX_ACTIVATION_ACTIONS[String(entryReadiness?.nextStep || '')] : undefined;
 
   // Coarse, privacy-minimized telemetry: no amounts, Pix IDs, wallet details
   // or financial success assertions are ever sent by the client.
@@ -399,6 +409,15 @@ export default function NewOrderScreen() {
           <Text style={styles.ruleTitle}>Antes do primeiro Pix</Text>
           <Text style={styles.ruleText}>
             {entryReadiness?.message || 'A ativação do Pix ainda não foi concluída para esta conta.'}
+          </Text>
+          {activationAction ? (
+            <ActionButton
+              label={activationAction.label}
+              onPress={() => router.push(activationAction.route as any)}
+            />
+          ) : null}
+          <Text style={styles.ruleText}>
+            Esta etapa não gera Pix e não exige depósito. Faça a confirmação somente no aplicativo oficial.
           </Text>
           <ActionButton
             label="Verificar novamente"
