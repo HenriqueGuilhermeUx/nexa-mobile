@@ -8,6 +8,11 @@ on:
       - 'src/lib/api.ts'
       - '.github/workflows/nexa-pix-readiness-android-qa.yml'
   pull_request:
+    # This source-lock describes the ORIGINAL Nov 29 readiness PR; don't
+    # compare newer production OTA improvements against the old release.
+    # New release lines have their own stricter, exact-source checks.
+    branches:
+      - release/nexa-first-pix-r10-ota-20261128
     paths:
       - 'app/(app)/new-order.tsx'
       - 'src/lib/api.ts'
