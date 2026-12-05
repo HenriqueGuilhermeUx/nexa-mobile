@@ -23,10 +23,13 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    // Only trusted in-app destination; authenticated app lock still applies.
+    // Only trusted in-app destinations; authenticated app lock still applies.
     const openCentral = (response: Notifications.NotificationResponse | null | undefined) => {
-      if (response?.notification?.request?.content?.data?.route === '/central-nexa') {
+      const data = response?.notification?.request?.content?.data as Record<string, unknown> | undefined;
+      if (data?.route === '/central-nexa') {
         router.push('/central-nexa' as any);
+      } else if (data?.type === 'darf_reminder' && data?.route === '/tax-report') {
+        router.push('/tax-report' as any);
       }
     };
     const subscription = Notifications.addNotificationResponseReceivedListener(openCentral);
@@ -74,6 +77,7 @@ export default function RootLayout() {
             <Stack.Screen name="maya-actions" options={{ title: 'Maya · Tarefas e lembretes' }} />
             <Stack.Screen name="assistant" options={{ title: 'Assistente Nexa' }} />
             <Stack.Screen name="rewards-info" options={{ title: 'Sobre o Rewards' }} />
+            <Stack.Screen name="tax-report" options={{ title: 'Imposto de Renda' }} />
             <Stack.Screen name="premium-info" options={{ title: 'Sobre o Premium' }} />
             <Stack.Screen name="security" options={{ headerShown: false }} />
             <Stack.Screen

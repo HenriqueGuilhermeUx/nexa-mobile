@@ -1,0 +1,118 @@
+name: Nexa Imposto de Renda cripto Android — production OTA source-locked
+on:
+  push:
+    branches:
+      - release/nexa-ir-cripto-ota-20261205
+    paths:
+      - '.github/workflows/nexa-ir-cripto-production-ota.yml'
+permissions:
+  contents: read
+concurrency:
+  group: nexa-activation-ota-production
+  cancel-in-progress: false
+jobs:
+  production-ota:
+    runs-on: ubuntu-latest
+    timeout-minutes: 36
+    env:
+      CI: 'true'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_PUBLIC_NEXA_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_RELEASE_CHANNEL: production
+      EXPO_PUBLIC_NEXA_ASSISTANT_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_MAYA_PREMIUM_ENABLED: 'false'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_RECURRING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ONBOARDING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_DOCWALLET_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_HEALTHWALLET_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify exact production OTA ancestry and additive-only change
+        run: |
+          node <<'NODE'
+          const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process');
+          const prior='9952fc51b7f265f007f2ac044b0670e9543d2384';
+          const git=(...args)=>cp.execFileSync('git',args,{encoding:'utf8'}).trim();
+          assert.equal(git('merge-base',prior,'HEAD'),prior,'Published Expo source required');
+          const files=git('diff','--name-only',prior,'HEAD').split('\n').filter(Boolean).sort();
+          assert.deepEqual(files,[
+            '.github/workflows/nexa-ir-cripto-production-ota.yml',
+            'app/_layout.tsx',
+            'app/tax-report.tsx',
+            'src/components/AlignedLegacyApp.tsx',
+            'src/lib/api.ts',
+          ].sort());
+          // api.ts e AlignedLegacyApp: só linhas adicionadas (nenhuma linha financeira alterada/removida).
+          for(const path of ['src/lib/api.ts','src/components/AlignedLegacyApp.tsx']){
+            const removed=git('diff','-U0',prior,'HEAD','--',path).split('\n').filter(l=>l.startsWith('-')&&!l.startsWith('---'));
+            assert.deepEqual(removed,[],'Only additions allowed in '+path);
+          }
+          const menu=git('diff','-U0',prior,'HEAD','--','src/components/AlignedLegacyApp.tsx').split('\n').filter(l=>l.startsWith('+')&&!l.startsWith('+++'));
+          assert.equal(menu.length,1);assert.match(menu[0],/Imposto de Renda/);
+          const api=fs.readFileSync('src/lib/api.ts','utf8');
+          assert.match(api,/request<CryptoTaxReport>\(`\/tax-report\/crypto\?year=\$\{year\}`, \{ accessToken \}\)/);
+          const screen=fs.readFileSync('app/tax-report.tsx','utf8');
+          assert.ok(!/nexaApi\.(create|send|pay|withdraw|transfer|redeem)/i.test(screen),'Tax screen must be read-only');
+          for(const path of [
+            'app.json','eas.json','package.json','package-lock.json',
+            'app/sign-up.tsx','app/kyc.tsx','app/onboarding-wallet.tsx',
+            'app/wallet-ownership.tsx','src/lib/session.ts',
+            'app/(app)/rewards.tsx','app/(app)/new-order.tsx','src/lib/nexaCentralPush.ts','src/lib/nexaNotifications.ts','app/central-nexa.tsx',
+            'src/components/ServicePushInvite.tsx','app/(app)/_layout.tsx',
+          ]) {
+            assert.ok(cp.execFileSync('git',['show',prior+':'+path]).equals(fs.readFileSync(path)),
+              'Protected financial/native source changed: '+path);
+          }
+          const app=JSON.parse(fs.readFileSync('app.json','utf8')).expo;
+          assert.equal(app.version,'2.0.43');
+          assert.equal(app.android.versionCode,148);
+          assert.equal(app.runtimeVersion.policy,'appVersion');
+          assert.equal(app.android.package,'br.com.trynexa.app');
+          console.log('IR_CRIPTO_ADDITIVE_ONLY_FINANCIAL_PRIVY_UNCHANGED=true');
+          NODE
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run typecheck
+      - run: node scripts/validate-mobile-safety-v123.js
+      - run: npx expo export --platform android --output-dir dist-nexa-ir-cripto-production
+      - name: Abort on changed production Expo source or channel mapping
+        run: |
+          node <<'NODE'
+          (async()=>{
+            const token=process.env.EXPO_TOKEN;
+            if(!token)throw Error('EXPO_TOKEN unavailable');
+            const query='query($appId:String!){app{byId(appId:$appId){updateChannelByName(name:"production"){updateBranches(offset:0,limit:10){name}} prod:updateBranchByName(name:"production"){updates(offset:0,limit:10){id gitCommitHash platform group}}}}}';
+            const res=await fetch('https://api.expo.dev/graphql',{
+              method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+              body:JSON.stringify({query,variables:{appId:'b3faabec-283a-4ba2-88b5-f096304e68aa'}}),
+              signal:AbortSignal.timeout(20000),
+            });
+            const response=await res.json();
+            if(!res.ok||response.errors?.length)throw Error('Expo source verification unavailable');
+            const app=response.data?.app?.byId;
+            const branches=app?.updateChannelByName?.updateBranches?.map(x=>x.name)||[];
+            const prod=app?.prod?.updates?.find(x=>x.platform==='android');
+            if(branches.length!==1||branches[0]!=='production')throw Error('Expo channel mapping changed');
+            if(prod?.id!=='01a2442c-5d29-778c-b836-ea8fbae562ff')throw Error('Expo published newer Android update; abort to preserve it');
+            console.log('SOURCE_LOCKED_TO_LAST_20261205_SERVICE_PUSH_INVITE_OTA=true');
+          })().catch(e=>{console.error('EAS_RELEASE_BLOCKED: '+e.message);process.exitCode=1});
+          NODE
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: 27.9.0
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Publish IR cripto screen to Android production
+        run: |
+          eas update --branch production --platform android --environment production --message "Nexa: tela Imposto de Renda dos criptoativos (somente leitura); mantém Pix, Privy, Rewards, avisos e pagamentos" --non-interactive
+      - name: Verify latest published update from Expo
+        run: eas update:list --branch production --limit 3 --non-interactive
