@@ -1,9 +1,12 @@
 import { Stack } from 'expo-router';
 
 import { colors } from '@/theme';
+import { ServicePushInvite } from '@/components/ServicePushInvite';
 
 export default function AuthenticatedLayout() {
   return (
+    <>
+    <ServicePushInvite />
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: colors.background },
@@ -20,5 +23,6 @@ export default function AuthenticatedLayout() {
       <Stack.Screen name="aave-info" options={{ title: 'Nexa Rewards' }} />
       <Stack.Screen name="pay" options={{ title: 'Pagar conta' }} />
     </Stack>
+    </>
   );
 }
