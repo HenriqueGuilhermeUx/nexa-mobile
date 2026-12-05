@@ -1,6 +1,7 @@
 import { PrivyProvider } from '@privy-io/expo';
 import { PrivyElements } from '@privy-io/expo/ui';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
+import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -19,6 +20,17 @@ export default function RootLayout() {
     void initializeNexaNotifications().catch((error) => {
       console.warn('Nexa notifications initialization failed', error);
     });
+  }, []);
+
+  // Toque no lembrete de DARF abre a tela de Imposto de Renda (só rotas internas conhecidas).
+  useEffect(() => {
+    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      const data = response.notification.request.content.data as Record<string, unknown> | undefined;
+      if (data?.type === 'darf_reminder' && data?.route === '/tax-report') {
+        router.push('/tax-report' as any);
+      }
+    });
+    return () => subscription.remove();
   }, []);
 
   return (
@@ -56,6 +68,7 @@ export default function RootLayout() {
             <Stack.Screen name="assistant" options={{ title: 'Maya · Assistente Nexa' }} />
             <Stack.Screen name="maya-premium" options={{ title: 'Maya · Consultoria Premium' }} />
             <Stack.Screen name="rewards-info" options={{ title: 'Sobre o Rewards' }} />
+            <Stack.Screen name="tax-report" options={{ title: 'Imposto de Renda' }} />
             <Stack.Screen name="premium-info" options={{ title: 'Sobre o Premium' }} />
             <Stack.Screen name="security" options={{ headerShown: false }} />
             <Stack.Screen
