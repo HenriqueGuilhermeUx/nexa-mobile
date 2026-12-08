@@ -156,18 +156,23 @@ export default function WalletOwnershipScreen() {
         <Brand />
         <View style={styles.topSpace} />
         <Badge tone="success">PRONTO</Badge>
-        <Title>Sua Nexa está pronta.</Title>
+        <Title>Identidade e wallet confirmadas!</Title>
         <Paragraph>
-          Sua identidade, seu Pix de resgate e sua wallet estão configurados. Agora você pode adicionar reais e usar os ativos disponíveis na Nexa.
+          Sua identidade e o controle da carteira foram confirmados. Você já pode conferir se o Pix está disponível e escolher quanto deseja adicionar.
         </Paragraph>
         <Card>
-          <Text style={styles.readyTitle}>Sua wallet. Seus ativos.</Text>
+          <Text style={styles.readyTitle}>O próximo passo é seu</Text>
           <Text style={styles.item}>
-            A parte técnica fica nos bastidores. Autorizações sensíveis continuam sob seu controle.
+            A Nexa verifica os requisitos de cada Pix antes de gerar a cobrança. O resgate para reais tem configuração independente e não é obrigatório para adicionar fundos.
           </Text>
         </Card>
         <ActionButton
-          label="Começar"
+          label="Conferir Pix e adicionar reais"
+          onPress={() => router.replace('/(app)/new-order' as any)}
+        />
+        <ActionButton
+          label="Ir para minha Nexa"
+          variant="secondary"
           onPress={() => router.replace('/legacy' as any)}
         />
       </Screen>

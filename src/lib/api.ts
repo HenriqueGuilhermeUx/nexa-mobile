@@ -506,16 +506,23 @@ export const nexaApi = {
       nextStep?: string;
       message?: string;
       minimumBrl?: number;
+      deliveryMayTakeLonger?: boolean;
       financialAction?: false;
       chargeCreated?: false;
     }>('/fiat-deposit/wallet-first/entry-readiness', { accessToken });
   },
 
-  createWalletFirstPixCharge(accessToken: string, amountBrl: number) {
+  createWalletFirstPixCharge(
+    accessToken: string,
+    amountBrl: number,
+    clientRequestId?: string,
+  ) {
     return request<any>('/fiat-deposit/woovi/create-charge', {
       method: 'POST',
       accessToken,
-      body: JSON.stringify({ amountBrl }),
+      // The backend forwards this to Woovi's return_existing=true,
+      // preventing an uncertain network retry from minting a new charge.
+      body: JSON.stringify({ amountBrl, clientRequestId }),
     });
   },
 

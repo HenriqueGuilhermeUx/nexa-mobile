@@ -1,0 +1,66 @@
+name: Nexa Android first Pix — trust, readiness and idempotent retry QA
+on:
+  pull_request:
+    branches:
+      - release/nexa-android-pix-next-step-ota-20261202
+    paths:
+      - 'app/(app)/new-order.tsx'
+      - 'app/wallet-ownership.tsx'
+      - 'src/lib/api.ts'
+      - 'scripts/validate-first-pix-trust.js'
+      - '.github/workflows/nexa-first-pix-trust-qa.yml'
+      - 'docs/nexa-first-pix-trust-20261208.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_NEXA_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_RELEASE_CHANNEL: production
+      EXPO_PUBLIC_NEXA_ASSISTANT_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_MAYA_PREMIUM_ENABLED: 'false'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_API_URL: https://nexa-backend-p2u0.onrender.com/api/v1
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_RECURRING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_ECOSYSTEM_ONBOARDING_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_DOCWALLET_ENABLED: 'true'
+      EXPO_PUBLIC_NEXA_HEALTHWALLET_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Fail closed on changed native, wallet, KYC or financial files
+        run: |
+          node <<'NODE'
+          const assert=require('node:assert/strict');
+          const cp=require('node:child_process');
+          const base='fea7b7a68006352867370ac05d5e54322d031a23';
+          const git=(...args)=>cp.execFileSync('git',args,{encoding:'utf8'}).trim();
+          assert.equal(git('merge-base',base,'HEAD'),base,'Release source changed');
+          const changed=git('diff','--name-only',base+'...HEAD').split('\n').filter(Boolean).sort();
+          assert.deepEqual(changed,[
+            'app/(app)/new-order.tsx',
+            'app/wallet-ownership.tsx',
+            'src/lib/api.ts',
+            'scripts/validate-first-pix-trust.js',
+            '.github/workflows/nexa-first-pix-trust-qa.yml',
+            'docs/nexa-first-pix-trust-20261208.md',
+          ].sort());
+          console.log('NATIVE_AND_WALLET_COMPONENTS_UNCHANGED=PASS');
+          NODE
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/validate-first-pix-trust.js
+      - run: npm run typecheck
+      - run: node scripts/validate-mobile-safety-v123.js
+      - run: npx expo export --platform android --output-dir dist-first-pix-trust-qa
