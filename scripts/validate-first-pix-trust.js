@@ -21,6 +21,13 @@ assert.match(ui, /deliveryMayTakeLonger/);
 assert.match(ui, /safePixChargeError\(caught\)/);
 assert.match(ui, /'Não foi possível confirmar/);
 assert.match(ui, /label="Central Nexa · preciso de ajuda"/);
+const ownership = fs.readFileSync('app/wallet-ownership.tsx', 'utf8');
+assert.match(ownership, /label="Conferir Pix e adicionar reais"/);
+assert.match(ownership, /router\.replace\('\/\(app\)\/new-order' as any\)/);
+assert.match(ownership, /resgate para reais tem configuração independente/);
+assert.match(ownership, /createOwnershipChallenge/);
+assert.match(ownership, /verifyOwnershipSignature/);
+assert.match(ownership, /method: 'personal_sign'/);
 
 assert.match(ui, /getWalletFirstPixStatus/);
 assert.match(ui, /reconcileWalletFirstPixCharge/);

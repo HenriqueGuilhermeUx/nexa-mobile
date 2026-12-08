@@ -21,3 +21,8 @@ A PR é uma etapa de QA. Antes de uma OTA em production, validar o SHA fonte mai
 
 ## Risco residual
 O fluxo do aplicativo não corrige indisponibilidade do provedor Woovi, DNS, CPF divergente ou falta de autorização da instituição. O idempotency key evita novas referências quando a mesma intenção é reenviada, mas não autoriza reexecutar operações financeiras nem comprova que um Pix tenha sido pago.
+
+## Continuação imediata depois da prova EIP-191
+- A conclusão de titularidade não afirma mais que o Pix de resgate esteja pronto: a subconta Woovi D+1 é independente do ingresso de BRL.
+- Mostra CTA opcional «Conferir Pix e adicionar reais», que abre a tela com check de readiness; mantém «Ir para minha Nexa» como alternativa.
+- O código de assinatura `personal_sign`, validação do desafio e armazenamento de perfil não foi modificado. O CI confere igualdade byte a byte de todo o arquivo original fora do único bloco de sucesso.
