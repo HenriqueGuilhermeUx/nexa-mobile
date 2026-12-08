@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import * as Crypto from 'expo-crypto';
 import { router } from 'expo-router';
@@ -80,6 +80,32 @@ const PIX_ACTIVATION_ACTIONS: Record<string, { label: string; route: string }> =
   finish_wallet_activation: { label: 'Concluir ativação da carteira', route: '/onboarding-wallet' },
 };
 
+function safePixChargeError(caught: unknown) {
+  const err = caught as { message?: string; status?: number; code?: string } | null;
+  const status = Number(err?.status || 0);
+  const code = String(err?.code || '').trim().toUpperCase();
+  if (status === 401 || status === 403) {
+    return 'Sua sessão precisa ser confirmada novamente. Entre na Nexa e retome a operação.';
+  }
+  if (code === 'WALLET_FIRST_PIX_ENTRY_NOT_READY') {
+    return 'Precisamos concluir uma verificação antes do Pix. Confira o próximo passo nesta tela.';
+  }
+  if (
+    status === 503 || status === 502 || status === 504 ||
+    code.includes('WOOVI_') || code.includes('PROVIDER_')
+  ) {
+    return 'A emissão do Pix não foi confirmada. Não pague sem QR Code ou código Pix válido. Você pode tentar novamente com o mesmo valor; a Nexa reutiliza a referência desta tentativa.';
+  }
+  if (status === 409) {
+    return 'Essa tentativa de Pix precisa ser conferida. Não gere outra cobrança sem revisar o valor ou falar com o suporte.';
+  }
+  if (status >= 500 || !err?.message) {
+    return 'Não conseguimos confirmar o Pix agora. Nenhum pagamento foi solicitado ao seu banco. Confira novamente antes de tentar outra cobrança.';
+  }
+  // Never surface provider payloads, CPF, e-mail or cryptographic identifiers.
+  return 'Não foi possível concluir a solicitação. Confira se sua conta e seu Pix estão habilitados e tente novamente.';
+}
+
 export default function NewOrderScreen() {
   const [amount, setAmount] = useState('10');
   const [loading, setLoading] = useState(false);
@@ -90,9 +116,12 @@ export default function NewOrderScreen() {
   const [copyFeedback, setCopyFeedback] = useState('');
   const [showTechnical, setShowTechnical] = useState(false);
   const [reviewing, setReviewing] = useState(false);
-  const [entryReadiness, setEntryReadiness] = useState<{ success: boolean; ready: boolean; message?: string; nextStep?: string } | null>(null);
-  const [checkingEntryReadiness, setCheckingEntryReadiness] = useState(false);
-  const entryBlocked = entryReadiness?.success === true && entryReadiness.ready === false;
+  const [entryReadiness, setEntryReadiness] = useState<{ success: boolean; ready: boolean; message?: string; nextStep?: string; deliveryMayTakeLonger?: boolean } | null>(null);
+  const [checkingEntryReadiness, setCheckingEntryReadiness] = useState(true);
+  const chargeRequestRef = useRef<{ amountBrl: number; clientRequestId: string } | null>(null);
+  const submittingRef = useRef(false);
+  // A failed/readiness-unavailable response is NOT permission to attempt Pix.
+  const entryBlocked = checkingEntryReadiness || entryReadiness?.success !== true || entryReadiness?.ready !== true;
   const activationAction = entryBlocked ? PIX_ACTIVATION_ACTIONS[String(entryReadiness?.nextStep || '')] : undefined;
 
   // Coarse, privacy-minimized telemetry: no amounts, Pix IDs, wallet details
@@ -124,14 +153,23 @@ export default function NewOrderScreen() {
     try {
       const session = await loadNexaSession();
       if (!session?.accessToken) {
-        setEntryReadiness(null);
+        setEntryReadiness({
+          success: false, ready: false,
+          nextStep: 'temporarily_unavailable',
+          message: 'Entre novamente na Nexa para conferir a disponibilidade do Pix.',
+        });
         return;
       }
       const status = await nexaApi.getWalletFirstPixEntryReadiness(session.accessToken);
       setEntryReadiness(status);
     } catch {
-      // The informative GET must not break the pre-existing backend-guarded Pix flow.
-      setEntryReadiness(null);
+      // Network/provider degradation cannot become a positive Pix approval.
+      setEntryReadiness({
+        success: false,
+        ready: false,
+        nextStep: 'temporarily_unavailable',
+        message: 'Não conseguimos verificar o Pix agora. Nenhuma cobrança foi criada. Tente verificar novamente.',
+      });
     } finally {
       setCheckingEntryReadiness(false);
     }
@@ -213,15 +251,22 @@ export default function NewOrderScreen() {
   }
 
   async function submit() {
-    setError('');
-    setPixStatus(null);
+    // Prevent repeated taps and never issue a fresh Woovi identifier
+    // when the outcome of a prior request is unknown.
+    if (submittingRef.current || entryBlocked) return;
     const parsed = parseAmount(amount);
-
     if (!Number.isFinite(parsed) || parsed < 10) {
       setError('O valor mínimo para adicionar é R$ 10,00.');
       return;
     }
-
+    const previous = chargeRequestRef.current;
+    const clientRequestId = previous?.amountBrl === parsed
+      ? previous.clientRequestId
+      : 'nexa_pix_' + Crypto.randomUUID();
+    chargeRequestRef.current = { amountBrl: parsed, clientRequestId };
+    submittingRef.current = true;
+    setError('');
+    setPixStatus(null);
     setLoading(true);
     try {
       const session = await loadNexaSession();
@@ -229,15 +274,14 @@ export default function NewOrderScreen() {
       const response = await nexaApi.createWalletFirstPixCharge(
         session.accessToken,
         parsed,
+        clientRequestId,
       );
       setResult({ kind: 'pix-charge', payload: response });
     } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : 'Não foi possível gerar seu Pix agora.',
-      );
+      // Keep the same request identifier for a safe, same-amount retry.
+      setError(safePixChargeError(caught));
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   }
@@ -394,8 +438,21 @@ export default function NewOrderScreen() {
       <Eyebrow>ADICIONAR</Eyebrow>
       <Title>Adicionar com Pix</Title>
       <Paragraph>
-        Se o Pix estiver habilitado para sua conta, você pode começar com R$ 10. Você confirma no banco; a Nexa acompanha a conversão em USDC.
+        Comece com R$ 10, se o Pix estiver disponível para sua conta. Você confere a cobrança no seu banco e acompanha a conversão para USDC aqui na Nexa.
       </Paragraph>
+
+      {entryReadiness?.success === true && entryReadiness.ready === true ? (
+        <Card>
+          <Badge tone={entryReadiness.deliveryMayTakeLonger ? 'warning' : 'success'}>
+            {entryReadiness.deliveryMayTakeLonger ? 'ATIVAÇÃO CONFIRMADA · ENTREGA PODE DEMORAR' : 'IDENTIDADE E CARTEIRA CONFIRMADAS'}
+          </Badge>
+          <Text style={styles.ruleTitle}>Seu próximo passo é escolher o valor</Text>
+          <Text style={styles.ruleText}>
+            {entryReadiness.message ||
+              'Sua conta passou nas verificações iniciais. Você decide se e quando deseja fazer um Pix.'}
+          </Text>
+        </Card>
+      ) : null}
 
       <Card>
         <Text style={styles.ruleTitle}>Comece pelo que você já conhece</Text>
@@ -408,7 +465,8 @@ export default function NewOrderScreen() {
         <Card>
           <Text style={styles.ruleTitle}>Antes do primeiro Pix</Text>
           <Text style={styles.ruleText}>
-            {entryReadiness?.message || 'A ativação do Pix ainda não foi concluída para esta conta.'}
+            {entryReadiness?.message ||
+              (checkingEntryReadiness ? 'Conferindo a disponibilidade do Pix para sua conta…' : 'Não foi possível confirmar a disponibilidade do Pix agora.')}
           </Text>
           {activationAction ? (
             <ActionButton
@@ -434,6 +492,7 @@ export default function NewOrderScreen() {
         style={styles.amountField}
         onChangeText={(value) => {
           setAmount(value);
+          chargeRequestRef.current = null;
           setReviewing(false);
         }}
         keyboardType="decimal-pad"
@@ -445,6 +504,7 @@ export default function NewOrderScreen() {
             key={value}
             onPress={() => {
               setAmount(String(value));
+              chargeRequestRef.current = null;
               setReviewing(false);
             }}
             style={styles.quickButton}
@@ -454,7 +514,16 @@ export default function NewOrderScreen() {
         ))}
       </View>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Card>
+          <Text style={styles.error}>{error}</Text>
+          <ActionButton
+            label="Central Nexa · preciso de ajuda"
+            variant="secondary"
+            onPress={() => router.push('/central-nexa' as any)}
+          />
+        </Card>
+      ) : null}
 
       {!reviewing ? (
         <ActionButton
@@ -511,7 +580,7 @@ export default function NewOrderScreen() {
       />
 
       <Text style={styles.microcopy}>
-        Antes de pagar, você vê o valor e acompanha cada etapa. Nenhuma cobrança é repetida automaticamente.
+        Você vê o valor antes de pagar. A Nexa não cobra nada por tocar em “Revisar valor”. Nunca pague um Pix sem conferir a cobrança no app do seu banco.
       </Text>
     </Screen>
   );
