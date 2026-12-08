@@ -26,7 +26,7 @@ assert.match(ui, /getWalletFirstPixStatus/);
 assert.match(ui, /reconcileWalletFirstPixCharge/);
 assert.match(ui, /label="Revisar valor"/);
 assert.match(ui, /label="Gerar Pix"/);
-assert.match(ui, /label="Copiar código Pix"/);
+assert.match(ui, /copyFeedback \|\| 'Copiar código Pix'/);
 assert.match(ui, /\[10, 25, 50, 100\]\.map/);
 assert.match(ui, /Pix estiver disponível/);
 assert.match(ui, /router\.push\(activationAction\.route as any\)/);
