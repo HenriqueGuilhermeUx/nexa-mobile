@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
   ruleText: { color: colors.muted, lineHeight: 21, marginTop: spacing.sm },
   microcopy: { color: colors.muted, textAlign: 'center', fontSize: 12, marginTop: spacing.sm },
   statusText: { color: colors.text, fontWeight: '800', lineHeight: 20 },
-  error: { color: colors.danger, backgroundColor: colors.dangerSoft, borderRadius: radius.md, padding: spacing.sm, marginBottom: spacing.sm },
+  error: { color: colors.danger, backgroundColor: colors.dangerSoft, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.sm },
   resultLabel: { color: colors.muted, fontSize: 12, marginTop: spacing.md },
   resultValue: { color: colors.text, fontWeight: '900', marginTop: 4 },
   reference: { color: colors.muted, fontWeight: '700', marginTop: 4, fontSize: 11, lineHeight: 16 },
