@@ -421,6 +421,11 @@ export default function NewOrderScreen() {
         variant="secondary"
         onPress={() => router.push('/(app)/fund-card' as any)}
       />
+      <ActionButton
+        label="Receber USDC de outra carteira"
+        variant="secondary"
+        onPress={() => router.push('/(app)/receive-usdc' as any)}
+      />
 
       <Text style={styles.microcopy}>
         Antes de pagar, você vê o valor e acompanha cada etapa. Nenhuma cobrança é repetida automaticamente.
@@ -450,7 +455,7 @@ const styles = StyleSheet.create({
   ruleText: { color: colors.muted, lineHeight: 21, marginTop: spacing.sm },
   microcopy: { color: colors.muted, textAlign: 'center', fontSize: 12, marginTop: spacing.sm },
   statusText: { color: colors.text, fontWeight: '800', lineHeight: 20 },
-  error: { color: colors.danger, backgroundColor: colors.dangerSoft, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.sm },
+  error: { color: colors.danger, backgroundColor: colors.dangerSoft, borderRadius: radius.md, padding: spacing.sm, marginBottom: spacing.sm },
   resultLabel: { color: colors.muted, fontSize: 12, marginTop: spacing.md },
   resultValue: { color: colors.text, fontWeight: '900', marginTop: 4 },
   reference: { color: colors.muted, fontWeight: '700', marginTop: 4, fontSize: 11, lineHeight: 16 },
