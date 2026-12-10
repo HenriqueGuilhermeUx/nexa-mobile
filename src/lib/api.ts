@@ -195,8 +195,53 @@ export interface PixRedemption {
   completedAt?: string | null;
 }
 
+export interface MayaAuthoritySummary {
+  level: 1 | 2;
+  level2Actions: string[];
+  grantedAt?: string | null;
+  financialExecution: false;
+  delegationRevocable: boolean;
+  actionLogAvailable: boolean;
+  routinesEnabled?: number;
+  memoryOptIn?: boolean;
+  maxDraftsPerDay: number;
+}
+
+export interface MayaActionLogItem {
+  id: string;
+  action: string;
+  detail: string;
+  levelAtTime: 1 | 2;
+  createdAt: string;
+  draft?: { title: string; body: string };
+}
+
+export interface MayaRoutine {
+  id: string;
+  kind: 'daily_briefing' | 'weekly_review';
+  time: string;
+  weekdays: number[];
+  enabled: boolean;
+  createdAt: string;
+}
+
+export interface MayaAuthorityState {
+  userId: string;
+  level: 1 | 2;
+  level2Actions: string[];
+  grantedAt?: string | null;
+  revokedAt?: string | null;
+  draftsToday: number;
+  draftsDate?: string | null;
+  memoryOptIn: boolean;
+  preferences: Record<string, string>;
+  routines: MayaRoutine[];
+  financialExecution: false;
+}
+
 export interface AssistantCapabilities {
   enabled: boolean;
+  mayaAuthority?: MayaAuthoritySummary;
   mode?: string;
   brandSurface?: string;
   engine?: string;
@@ -389,6 +434,63 @@ export const nexaApi = {
   assistantAttention(accessToken: string) {
     return request<StaffAttentionResponse>('/staff/attention', {
       accessToken,
+    });
+  },
+
+  // Maya como agente que faz (ecossistema fase 1, §8): delegação de Nível 2,
+  // registro de ações e rotinas — tudo dentro da Nexa, nada financeiro.
+  mayaAuthority(accessToken: string) {
+    return request<{ success: boolean; financialExecution: boolean; state: MayaAuthorityState }>('/staff/maya/authority', { accessToken });
+  },
+
+  grantMayaLevel2(accessToken: string, actions: string[]) {
+    return request<{ success: boolean; state: MayaAuthorityState }>('/staff/maya/delegation', {
+      method: 'POST',
+      accessToken,
+      body: JSON.stringify({ actions }),
+    });
+  },
+
+  revokeMayaDelegation(accessToken: string) {
+    return request<{ success: boolean; state: MayaAuthorityState }>('/staff/maya/delegation', {
+      method: 'DELETE',
+      accessToken,
+    });
+  },
+
+  mayaActions(accessToken: string) {
+    return request<{ success: boolean; actions: MayaActionLogItem[] }>('/staff/maya/actions', { accessToken });
+  },
+
+  runMayaAction(accessToken: string, action: 'organize_tasks' | 'prepare_day_briefing' | 'draft_followup', followupFor?: string) {
+    return request<{ success: boolean; action: string; result: unknown; logged: MayaActionLogItem }>('/staff/maya/run', {
+      method: 'POST',
+      accessToken,
+      body: JSON.stringify({ action, followupFor }),
+    });
+  },
+
+  setMayaMemory(accessToken: string, optIn: boolean, preferences: Record<string, string> = {}) {
+    return request<{ success: boolean; state: MayaAuthorityState }>('/staff/maya/memory', {
+      method: 'POST',
+      accessToken,
+      body: JSON.stringify({ optIn, preferences }),
+    });
+  },
+
+  addMayaRoutine(accessToken: string, kind: 'daily_briefing' | 'weekly_review', time: string) {
+    return request<{ success: boolean; routine: MayaRoutine }>('/staff/maya/routines', {
+      method: 'POST',
+      accessToken,
+      body: JSON.stringify({ kind, time }),
+    });
+  },
+
+  removeMayaRoutine(accessToken: string, routineId: string) {
+    return request<{ success: boolean; removed: boolean }>('/staff/maya/routines', {
+      method: 'DELETE',
+      accessToken,
+      body: JSON.stringify({ routineId }),
     });
   },
 
