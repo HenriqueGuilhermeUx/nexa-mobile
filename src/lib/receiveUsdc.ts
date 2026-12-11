@@ -13,7 +13,7 @@ export const POLYGON_USDC_CONTRACT =
  * `listInboundUsdcTransfers` trata qualquer falha como "indisponível"
  * (retorna null) e a tela segue funcionando sem essa seção.
  */
-export const INBOUND_TRANSFERS_PATH = '/wallet-v15/transfers/inbound';
+export const INBOUND_TRANSFERS_PATH = '/usdc-deposit/inbound';
 
 export type UsdcDepositStatus = 'pending' | 'completed' | 'failed' | string;
 
@@ -54,7 +54,7 @@ export interface InboundUsdcTransfer {
   fromUsername?: string | null;
   fromLabel?: string | null;
   /** 'external' = veio de outra carteira; 'nexa' = veio de dentro da Nexa. */
-  source?: 'external' | 'nexa' | string;
+  origin?: 'external' | 'nexa' | string;
   amountUsdc?: number | string;
   status?: string;
   createdAt?: string | null;

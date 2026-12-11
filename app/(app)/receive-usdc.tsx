@@ -54,8 +54,8 @@ function depositToRow(deposit: UsdcDeposit): InboundRow {
 }
 
 function inboundToRow(transfer: InboundUsdcTransfer): InboundRow {
-  const source = String(transfer.source || '').toLowerCase();
-  const fromNexa = source === 'nexa' || source === 'internal';
+  const origin = String(transfer.origin || '').toLowerCase();
+  const fromNexa = origin === 'nexa' || origin === 'internal';
   const handle = String(transfer.fromUsername || '').trim();
   const from = String(transfer.fromAddress || '').trim();
   return {
