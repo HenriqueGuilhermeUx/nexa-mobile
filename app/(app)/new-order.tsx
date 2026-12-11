@@ -421,6 +421,11 @@ export default function NewOrderScreen() {
         variant="secondary"
         onPress={() => router.push('/(app)/fund-card' as any)}
       />
+      <ActionButton
+        label="Receber USDC de outra carteira"
+        variant="secondary"
+        onPress={() => router.push('/(app)/receive-usdc' as any)}
+      />
 
       <Text style={styles.microcopy}>
         Antes de pagar, você vê o valor e acompanha cada etapa. Nenhuma cobrança é repetida automaticamente.
