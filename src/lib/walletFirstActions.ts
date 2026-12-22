@@ -247,3 +247,69 @@ export async function sendPreparedWalletTransaction(
   }
   return normalized;
 }
+
+
+/**
+ * Venda de volta Wallet-First (draft, Linha 5): WBTC/WETH (Polygon) e
+ * PAXG (Ethereum) -> USDC (Polygon). O backend só cota/prepara/confirma;
+ * quem assina é o usuário na carteira Privy. prepare fica atrás de flag
+ * desligada no backend até homologação.
+ */
+export type InvestSellAsset = 'WBTC' | 'WETH' | 'PAXG';
+
+export const INVEST_SELL_LABELS: Record<
+  InvestSellAsset,
+  { label: string; displayName: string; disclosure: string }
+> = {
+  WBTC: {
+    label: 'WBTC',
+    displayName: 'WBTC (Bitcoin embrulhado)',
+    disclosure:
+      'WBTC é um token na Polygon lastreado em Bitcoin por custodiante. Não é BTC nativo na rede Bitcoin.',
+  },
+  WETH: {
+    label: 'WETH',
+    displayName: 'WETH (Ether embrulhado)',
+    disclosure:
+      'WETH é a versão embrulhada (ERC-20) do Ether na Polygon. Não é ETH nativo.',
+  },
+  PAXG: {
+    label: 'OURO (PAXG)',
+    displayName: 'PAXG (ouro tokenizado)',
+    disclosure:
+      'PAXG é ouro tokenizado emitido pela Paxos. Há risco de emissor e regras/mínimos de resgate do emissor; não é ouro físico em sua posse.',
+  },
+};
+
+export function getInvestSellQuote(
+  accessToken: string,
+  fromAsset: InvestSellAsset,
+  amount: string,
+) {
+  return postJson<any>(accessToken, '/wallet-v15/swap/sell-quote', {
+    fromAsset,
+    amount,
+  });
+}
+
+export function prepareInvestSell(
+  accessToken: string,
+  fromAsset: InvestSellAsset,
+  amount: string,
+) {
+  return postJson<any>(accessToken, '/wallet-v15/swap/sell-prepare', {
+    fromAsset,
+    amount,
+  });
+}
+
+export function confirmInvestSell(
+  accessToken: string,
+  intentToken: string,
+  txHash: string,
+) {
+  return postJson<any>(accessToken, '/wallet-v15/swap/sell-confirm', {
+    intentToken,
+    txHash,
+  });
+}
