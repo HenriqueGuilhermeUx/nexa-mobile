@@ -30,7 +30,7 @@ export default function RewardsInfoScreen() {
       <Card>
         <Text style={styles.title}>Alocação e spread</Text>
         <Text style={styles.text}>
-          A Nexa aloca o saldo em produtos elegíveis e repassa ao cliente o rendimento apurado com spread aplicado pela Nexa.
+          A Nexa aloca o saldo em produtos elegíveis. Você recebe até 80% dos Rewards gerados; a Nexa retém até 20% para custear infraestrutura, liquidez e operação. É o mesmo número na tela e no sistema.
         </Text>
       </Card>
 

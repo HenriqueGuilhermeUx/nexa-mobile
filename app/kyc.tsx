@@ -258,16 +258,16 @@ export default function KycScreen() {
       <Card>
         <Text style={styles.consentTitle}>Precisa de ajuda com a verificação?</Text>
         <Text style={styles.helper}>
-          O Theo pode orientar você por WhatsApp ou Telegram. O chat não autentica sua conta, não aprova o KYC e não exige depósitos. Nunca envie CPF, documentos, selfies, senhas ou códigos pelo chat.
+          A equipe Nexa pode orientar você por WhatsApp ou Telegram. Dentro do app, quem ajuda é a Maya. O chat não autentica sua conta, não aprova o KYC e não exige depósitos. Nunca envie CPF, documentos, selfies, senhas ou códigos pelo chat.
         </Text>
         <View style={styles.supportActions}>
           <ActionButton
-            label="Falar com Theo no WhatsApp"
+            label="Falar com a equipe Nexa no WhatsApp"
             variant="secondary"
             onPress={() => void openSupport('whatsapp')}
           />
           <ActionButton
-            label="Falar com Theo no Telegram"
+            label="Falar com a equipe Nexa no Telegram"
             variant="secondary"
             onPress={() => void openSupport('telegram')}
           />

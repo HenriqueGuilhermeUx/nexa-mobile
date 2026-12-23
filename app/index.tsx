@@ -217,8 +217,8 @@ export default function WelcomeScreen() {
         {last ? (
           <>
             <ActionButton
-              label="Começar na Nexa"
-              onPress={() => router.push('/sign-up-country' as any)}
+              label="Entrar na lista de espera"
+              onPress={() => router.push('/waitlist' as any)}
             />
             <ActionButton
               label="Já tenho uma conta"

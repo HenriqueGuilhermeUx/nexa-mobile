@@ -17,28 +17,28 @@ export default function PremiumInfoScreen() {
       <Eyebrow>NEXA PREMIUM</Eyebrow>
       <Title>Premium, sem mudar sua autonomia.</Title>
       <Paragraph>
-        O Nexa Premium adiciona benefícios e condições diferenciadas à sua experiência na Nexa.
+        O Premium baixa sua taxa de conversão de 3,99% para 2,99%, nos dois sentidos. Preço na cara, sem clube e sem letra miúda.
       </Paragraph>
 
       <Card style={styles.priceCard}>
         <Text style={styles.goldLabel}>ASSINATURA</Text>
         <Text style={styles.price}>R$ 19,90/mês</Text>
         <Text style={styles.text}>
-          O valor é cobrado em USDC pela cotação aplicável no dia da cobrança, com vencimento mensal no dia 10.
+          Pré-pago: você paga o mês e usa o mês. Não há vencimento escondido nem multa para cancelar — o período já pago continua valendo até o fim. A economia de 1 ponto percentual empata a mensalidade ao converter cerca de R$ 1.990 no mês.
         </Text>
       </Card>
 
       <Card>
-        <Text style={styles.title}>Cobrança Wallet‑First</Text>
+        <Text style={styles.title}>Como a cobrança funciona</Text>
         <Text style={styles.text}>
-          A assinatura recorrente precisa ser autorizada pela sua própria carteira. A Nexa não movimenta USDC sem a autorização necessária.
+          A cobrança é em USDC, pela cotação do momento, e precisa ser autorizada por você. A Nexa não movimenta o seu cofre sem a sua autorização.
         </Text>
       </Card>
 
       <Card>
         <Text style={styles.title}>Benefícios</Text>
-        <Text style={styles.text}>• Condições diferenciadas em recursos elegíveis</Text>
-        <Text style={styles.text}>• Condições diferenciadas no Rewards</Text>
+        <Text style={styles.text}>• Taxa de conversão de 2,99% (padrão: 3,99%), mínimo de R$ 150 por conversão</Text>
+        <Text style={styles.text}>• Rewards: você recebe até 80% dos Rewards gerados (o número que o sistema cumpre)</Text>
         <Text style={styles.text}>• Atendimento prioritário</Text>
         <Text style={styles.text}>• Recursos Premium identificados no próprio app</Text>
       </Card>

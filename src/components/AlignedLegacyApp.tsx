@@ -29,6 +29,7 @@ import {
   shouldShowEcosystemProfileIntro,
 } from '@/lib/ecosystemOnboarding';
 import { BrandMark } from '@/components/ui';
+import { TwoPocketsCard } from '@/components/TwoPocketsCard';
 import CustodyScreen from '../../nexa-mobile/nexa-mobile/CustodyScreen';
 
 const API = config.apiUrl.replace(/\/$/, '');
@@ -53,8 +54,8 @@ function encodeUsdcTransfer(toAddress: string, amountUsdc: number) {
 
 const ASSETS = [
   { symbol: 'USDC', name: 'USDC', icon: 'U', tone: '#218BFF', description: 'Stablecoin ligada ao valor do dólar.' },
-  { symbol: 'BTC', name: 'Bitcoin', icon: '₿', tone: '#F59E0B', description: 'Bitcoin disponível dentro da Nexa.' },
-  { symbol: 'ETH', name: 'Ethereum', icon: 'Ξ', tone: '#8FA9FF', description: 'Ethereum disponível dentro da Nexa.' },
+  { symbol: 'BTC', name: 'Bitcoin tokenizado (WBTC)', icon: '₿', tone: '#F59E0B', description: 'WBTC: lastreado em BTC, não é BTC nativo.' },
+  { symbol: 'ETH', name: 'Ethereum tokenizado (WETH)', icon: 'Ξ', tone: '#8FA9FF', description: 'WETH: lastreado em ETH, não é ETH nativo.' },
   { symbol: 'PAXG', name: 'Ouro Digital', icon: 'Au', tone: '#D5E2EF', description: 'Ouro digital disponível na sua carteira Nexa.' },
 ];
 
@@ -1237,7 +1238,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
             <Text style={styles.hello}>Olá, {firstName}</Text>
             <Text style={styles.handle}>{handle || 'Sua wallet Nexa'}</Text>
           </View>
-          <TouchableOpacity onPress={() => void navigate('profile')} style={styles.avatar}>
+          <TouchableOpacity onPress={() => void navigate('profile')} style={styles.avatar} accessibilityRole="button" accessibilityLabel="Abrir perfil">
             <Text style={styles.avatarText}>{firstName.charAt(0).toUpperCase()}</Text>
           </TouchableOpacity>
         </View>
@@ -1266,6 +1267,12 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
             Sua wallet individual, com a complexidade técnica ficando por trás da experiência.
           </Text>
         </Card>
+
+        <TwoPocketsCard
+          brlBalance={Number(balances.BRL || 0)}
+          usdcBalance={Number(balances.USDC || 0)}
+          loading={loading}
+        />
 
         <View style={styles.quickActionsRow}>
           <QuickAction icon="plus" title="Adicionar" onPress={openWalletFirstDeposit} primary />
@@ -1547,7 +1554,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           <Text style={styles.sectionKicker}>CONVERTER</Text>
           <Text style={styles.highlightTitle}>USDC primeiro. Outros ativos depois.</Text>
           <Text style={styles.highlightText}>
-            O dinheiro novo entra em USDC. A partir dele, você pode converter para Bitcoin, Ethereum ou Ouro Digital quando disponíveis.
+            O dinheiro novo entra em USDC no seu Cofre em dólar digital. A partir dele, você pode converter para Bitcoin tokenizado (WBTC), Ethereum tokenizado (WETH) ou Ouro Digital (PAXG) quando disponíveis — tokenizado não é o ativo nativo.
           </Text>
           <PrimaryButton title="Converter ativos" onPress={openWalletFirstAssets} />
         </Card>
@@ -1657,13 +1664,13 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           </Text>
           <Text style={styles.highlightTitle}>R$ 19,90 por mês.</Text>
           <Text style={styles.highlightText}>
-            Cobrança equivalente em USDC, com vencimento no dia 10 de cada mês.
+            Pré-pago em USDC pela cotação do momento: você paga o mês e usa o mês, sem vencimento escondido. Taxa de conversão de 2,99% (padrão: 3,99%).
           </Text>
         </Card>
 
         <Card>
-          <Text style={styles.benefit}>✓ Condições diferenciadas em recursos elegíveis</Text>
-          <Text style={styles.benefit}>✓ Condições diferenciadas no Rewards</Text>
+          <Text style={styles.benefit}>✓ Taxa de conversão de 2,99% nos dois sentidos (padrão: 3,99%)</Text>
+          <Text style={styles.benefit}>✓ Rewards: você recebe até 80% dos Rewards gerados</Text>
           <Text style={styles.benefit}>✓ Atendimento prioritário</Text>
           <Text style={styles.benefit}>✓ Benefícios Premium exibidos diretamente no app</Text>
           <PrimaryButton
@@ -1757,7 +1764,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           <MenuTile icon="＋" title="Adicionar" subtitle="Pix → USDC" onPress={openWalletFirstDeposit} />
           <MenuTile icon="↓" title="Sacar" subtitle="USDC → Pix" onPress={openWalletFirstWithdraw} />
           <MenuTile icon="↑" title="Enviar" subtitle="Nexa → Nexa" onPress={openWalletFirstSend} />
-          <MenuTile icon="◇" title="Comprar" subtitle="BTC · ETH · Ouro" onPress={openWalletFirstAssets} accent />
+          <MenuTile icon="◇" title="Comprar" subtitle="WBTC · WETH · Ouro" onPress={openWalletFirstAssets} accent />
           {config.efiOpenFinanceEnabled ? (
             <MenuTile
               icon="↙"
@@ -1786,7 +1793,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           <MenuTile
             icon="✦"
             title="Rewards"
-            subtitle="Turbinar USDC"
+            subtitle="Separar USDC · até 80% para você"
             onPress={() => router.push('/(app)/rewards' as any)}
           />
           <MenuTile icon="⌁" title="Segurança" subtitle="Biometria e proteção" onPress={() => router.push('/security')} />

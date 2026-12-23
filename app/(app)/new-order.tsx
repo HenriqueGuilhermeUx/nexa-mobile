@@ -15,6 +15,7 @@ import {
   Title,
 } from '@/components/ui';
 import { nexaApi } from '@/lib/api';
+import { NEXA_PRICING, priceAnswers } from '@/lib/nexaPricing';
 import { loadNexaSession } from '@/lib/session';
 import { colors, radius, spacing } from '@/theme';
 
@@ -142,8 +143,8 @@ export default function NewOrderScreen() {
   function reviewAmount() {
     setError('');
     const parsed = parseAmount(amount);
-    if (!Number.isFinite(parsed) || parsed < 10) {
-      setError('O valor mínimo para adicionar é R$ 10,00.');
+    if (!Number.isFinite(parsed) || parsed < NEXA_PRICING.minPersonalBrl) {
+      setError('O valor mínimo para adicionar é R$ 150,00. Abaixo disso, a taxa pesaria demais para você.');
       return;
     }
     setReviewing(true);
@@ -154,8 +155,8 @@ export default function NewOrderScreen() {
     setPixStatus(null);
     const parsed = parseAmount(amount);
 
-    if (!Number.isFinite(parsed) || parsed < 10) {
-      setError('O valor mínimo para adicionar é R$ 10,00.');
+    if (!Number.isFinite(parsed) || parsed < NEXA_PRICING.minPersonalBrl) {
+      setError('O valor mínimo para adicionar é R$ 150,00. Abaixo disso, a taxa pesaria demais para você.');
       return;
     }
 
@@ -331,7 +332,7 @@ export default function NewOrderScreen() {
       <Eyebrow>ADICIONAR</Eyebrow>
       <Title>Adicionar com Pix</Title>
       <Paragraph>
-        Adicione reais à sua experiência Nexa usando Pix. O valor confirmado entra em USDC na sua wallet.
+        Você coloca reais via Pix e recebe dólar digital (USDC) no seu Cofre em dólar digital. Taxa de 3,99% (Premium: 2,99%), mínimo de R$ 150 — o preço completo aparece antes de gerar o Pix.
       </Paragraph>
 
       <Card>
@@ -369,9 +370,11 @@ export default function NewOrderScreen() {
         placeholder="R$ 0,00"
       />
       <View style={styles.quickRow}>
-        {[100, 250, 500, 1000].map((value) => (
+        {[150, 250, 500, 1000].map((value) => (
           <Pressable
             key={value}
+            accessibilityRole="button"
+            accessibilityLabel={`Adicionar R$ ${value}`}
             onPress={() => {
               setAmount(String(value));
               setReviewing(false);
@@ -395,11 +398,18 @@ export default function NewOrderScreen() {
         <Card style={styles.reviewCard}>
           <Text style={styles.reviewLabel}>VOCÊ ADICIONA</Text>
           <Text style={styles.reviewAmount}>{formatBrl(parseAmount(amount))}</Text>
-          <Text style={styles.reviewText}>
-            Depois do pagamento, a Nexa acompanha a confirmação e atualiza sua wallet em USDC. As condições aplicáveis aparecem no fluxo da operação.
-          </Text>
+          {priceAnswers({
+            amountBrl: parseAmount(amount),
+            isPremium: null,
+            fromPocket: 'sua Conta em reais (via Pix)',
+            toPocket: 'seu Cofre em dólar digital',
+          }).map((line) => (
+            <Text key={line} style={styles.reviewText}>
+              {line}
+            </Text>
+          ))}
           <ActionButton
-            label="Gerar Pix"
+            label="Gerar Pix com esse preço"
             loading={loading}
             onPress={submit}
           />
@@ -437,7 +447,7 @@ const styles = StyleSheet.create({
   pixCode: { color: colors.muted, fontSize: 11, lineHeight: 17, marginTop: 6 },
   amountField: { fontSize: 28, fontWeight: '800', textAlign: 'center', minHeight: 68 },
   quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
-  quickButton: { minWidth: '47%', flexGrow: 1, paddingVertical: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.panelSoft, alignItems: 'center' },
+  quickButton: { minWidth: '47%', flexGrow: 1, minHeight: 48, justifyContent: 'center', paddingVertical: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.panelSoft, alignItems: 'center' },
   quickButtonText: { color: colors.text, fontWeight: '900' },
   stepRow: { flexDirection: 'row', alignItems: 'flex-start' },
   stepDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.border, marginTop: 4 },
