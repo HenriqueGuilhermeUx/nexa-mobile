@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, radius, spacing } from '@/theme';
 import { formatBrl } from '@/lib/nexaPricing';
+import { Phase2QaLauncher } from '@/components/phase2/Phase2QaLauncher';
 
 /**
  * Home dois bolsos: "Conta em reais" + "Cofre em dólar digital".
@@ -59,6 +60,7 @@ export function TwoPocketsCard({
         Converter entre os bolsos custa 3,99% (Premium: 2,99%), mínimo de
         R$ 150. O preço completo aparece antes de confirmar.
       </Text>
+      <Phase2QaLauncher />
     </View>
   );
 }
