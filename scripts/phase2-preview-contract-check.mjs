@@ -12,4 +12,22 @@ assert.deepEqual(parsePhase2Catalog([p,{...p,productId:'2',currency:'USD'}]),[{p
 assert.deepEqual(parsePhase2Catalog([p,p]),[]);assert.deepEqual(parsePhase2Catalog([{...p,fixedDenominationsBrl:[25,-1]}]),[]);
 assert.equal(giftOrderStatusLabel('supplier_uncertain'),'Em verificação — não repita a compra');
 assert.equal(giftOrderStatusLabel('not_known'),'Status indisponível');
-console.log('12 phase 2 mobile contract assertions passed.');
+
+
+import { phase2QaEnabled, PHASE2_QA_CAPABILITIES, PHASE2_QA_CATALOG } from '../src/lib/phase2Qa.ts';
+const qa = { development: true, optIn: 'true', financialExecution: false };
+assert.equal(phase2QaEnabled(qa), true);
+assert.equal(phase2QaEnabled({...qa, development:false}), false);
+assert.equal(phase2QaEnabled({...qa, optIn:undefined}), false);
+assert.equal(phase2QaEnabled({...qa, optIn:'TRUE'}), false);
+assert.equal(phase2QaEnabled({...qa, financialExecution:true}), false);
+assert.equal(phase2QaEnabled({...qa, financialExecution:undefined}), false);
+const demo = parsePhase2Capabilities(PHASE2_QA_CAPABILITIES);
+assert.equal(demo.catalogAvailable,true);
+assert.equal(demo.purchaseAvailable,false);
+assert.equal(demo.earnFeeVerified,false);
+assert.equal(demo.earnNewDepositsAvailable,false);
+assert.equal(demo.cardIssuanceAvailable,false);
+assert.equal(parsePhase2Catalog(PHASE2_QA_CATALOG).length,4);
+assert.ok(PHASE2_QA_CATALOG.every(p=>p.productId.startsWith('qa-')&&p.brand==='Produto fictício'));
+console.log('All mobile phase 2 and QA release-gate assertions passed.');
