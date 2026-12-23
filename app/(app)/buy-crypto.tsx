@@ -36,8 +36,12 @@ import { loadNexaSession } from '@/lib/session';
 import {
   ClientSponsorshipCredentials,
   confirmClientSponsoredWalletFirstSwap,
+  confirmInvestSell,
   confirmPremiumGoldPurchase,
   getClientSwapSponsorshipCredentials,
+  getInvestSellQuote,
+  INVEST_SELL_LABELS,
+  prepareInvestSell,
   getPremiumGoldQuote,
   getPremiumGoldSponsorshipCredentials,
   getWalletFirstSwapQuote,
@@ -55,11 +59,17 @@ type SponsoredCall = {
   value: bigint;
 };
 
+// Rotulagem honesta: na Polygon o cliente detém WBTC/WETH (embrulhados),
+// nunca BTC/ETH nativos; ouro é PAXG (tokenizado, risco de emissor).
 const ASSET_OPTIONS: Array<{ value: Asset; label: string }> = [
-  { value: 'BTC', label: 'BTC' },
-  { value: 'ETH', label: 'ETH' },
-  { value: 'PAXG', label: 'OURO' },
+  { value: 'BTC', label: 'WBTC' },
+  { value: 'ETH', label: 'WETH' },
+  { value: 'PAXG', label: 'OURO (PAXG)' },
 ];
+
+function networkAsset(asset: Asset): 'WBTC' | 'WETH' | 'PAXG' {
+  return asset === 'BTC' ? 'WBTC' : asset === 'ETH' ? 'WETH' : 'PAXG';
+}
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -71,14 +81,14 @@ function parseUsdc(value: string) {
 }
 
 function assetName(asset: Asset) {
-  return asset === 'PAXG' ? 'Ouro' : asset;
+  return INVEST_SELL_LABELS[networkAsset(asset)].displayName;
 }
 
 function formatAsset(value: unknown, asset: Asset) {
   return `${Number(value || 0).toLocaleString('pt-BR', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 8,
-  })} ${asset === 'PAXG' ? 'PAXG' : asset}`;
+  })} ${networkAsset(asset)}`;
 }
 
 function formatUsdc(value: unknown) {
@@ -444,6 +454,117 @@ function SponsoredConfirmation(props: {
   );
 }
 
+/**
+ * Confirmação da venda de volta (draft): o usuário assina aprovação (se
+ * houver) e swap na própria carteira Privy, na rede de origem do ativo
+ * (Polygon p/ WBTC/WETH, Ethereum p/ PAXG — gas de origem por conta do
+ * usuário nesta versão). Backend só confirma o recibo depois.
+ */
+function SellConfirmation(props: {
+  asset: Asset;
+  prepared: any;
+  onTxHash: (hash: string) => void;
+  onConfirmation: (result: any) => void;
+  onError: (message: string) => void;
+}) {
+  const { wallets } = useEmbeddedEthereumWallet();
+  const [isLoading, setIsLoading] = useState(false);
+
+  async function waitReceipt(provider: any, hash: string) {
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const receipt = await provider
+        .request({ method: 'eth_getTransactionReceipt', params: [hash] })
+        .catch(() => null);
+      if (receipt) {
+        if (receipt.status === '0x0') {
+          throw new Error('A transação foi revertida na rede.');
+        }
+        return receipt;
+      }
+      await delay(3_000);
+    }
+    throw new Error('A rede ainda não confirmou a transação. Não repita a operação.');
+  }
+
+  async function execute() {
+    setIsLoading(true);
+    try {
+      const wallet = wallets?.[0];
+      const provider = await wallet?.getProvider?.();
+      if (!provider) {
+        throw new Error('Sua carteira não está pronta para autorizar esta operação.');
+      }
+      const chainId = Number(props.prepared?.swapTransaction?.chainId || 137);
+      const chainHex = `0x${chainId.toString(16)}`;
+      const current = String(
+        await provider.request({ method: 'eth_chainId', params: [] }),
+      ).toLowerCase();
+      if (current !== chainHex) {
+        await provider.request({
+          method: 'wallet_switchEthereumChain',
+          params: [{ chainId: chainHex }],
+        });
+      }
+      const send = async (transaction: any) => {
+        const hash = await provider.request({
+          method: 'eth_sendTransaction',
+          params: [
+            {
+              from: transaction.from,
+              to: transaction.to,
+              data: transaction.data,
+              value: transaction.value || '0x0',
+            },
+          ],
+        });
+        const normalized = String(hash || '').trim();
+        if (!/^0x[a-fA-F0-9]{64}$/.test(normalized)) {
+          throw new Error('A carteira não retornou um hash de transação válido.');
+        }
+        return normalized;
+      };
+      if (props.prepared?.approvalRequired && props.prepared?.approvalTransaction) {
+        const approvalHash = await send(props.prepared.approvalTransaction);
+        await waitReceipt(provider, approvalHash);
+      }
+      const hash = await send(props.prepared.swapTransaction);
+      props.onTxHash(hash);
+      const session = await loadNexaSession();
+      if (!session) throw new Error('Sua sessão Nexa expirou.');
+      let result: any = null;
+      for (let attempt = 0; attempt < 18; attempt += 1) {
+        result = await confirmInvestSell(
+          session.accessToken,
+          props.prepared.intentToken,
+          hash,
+        );
+        if (result?.completed === true) break;
+        await delay(5_000);
+      }
+      props.onConfirmation(result);
+    } catch (caught) {
+      props.onError(
+        caught instanceof Error ? caught.message : 'Não foi possível concluir a venda.',
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  return (
+    <Card>
+      <Text style={styles.label}>Revisar venda</Text>
+      <Text style={styles.explain}>
+        {`Você vende ${formatAsset(props.prepared?.quote?.from?.amount, props.asset)} e recebe aproximadamente ${formatUsdc(props.prepared?.quote?.to?.estimatedAmount)} na Polygon. Spread Nexa de ${Number(props.prepared?.quote?.nexaSpreadPercent || 0).toLocaleString('pt-BR')}% já incluído na cotação. A assinatura é feita na sua carteira; a Nexa não assina por você.`}
+      </Text>
+      <Text style={styles.goldNote}>
+        {INVEST_SELL_LABELS[networkAsset(props.asset)].disclosure}
+      </Text>
+      <ActionButton label="Confirmar venda" onPress={execute} loading={isLoading} />
+    </Card>
+  );
+}
+
 export default function BuyCryptoScreen() {
   const params = useLocalSearchParams<{
     asset?: string | string[];
@@ -451,10 +572,15 @@ export default function BuyCryptoScreen() {
   }>();
   const requestedAsset = firstParam(params.asset);
   const initialAsset: Asset =
-    requestedAsset === 'PAXG' ? 'PAXG' : requestedAsset === 'ETH' ? 'ETH' : 'BTC';
+    requestedAsset === 'PAXG'
+      ? 'PAXG'
+      : requestedAsset === 'ETH' || requestedAsset === 'WETH'
+        ? 'ETH'
+        : 'BTC';
   const initialAmount = firstParam(params.amount) || '';
 
   const [asset, setAsset] = useState<Asset>(initialAsset);
+  const [direction, setDirection] = useState<'buy' | 'sell'>('buy');
   const [amount, setAmount] = useState(initialAmount);
   const [quote, setQuote] = useState<any>(null);
   const [prepared, setPrepared] = useState<any>(null);
@@ -477,7 +603,11 @@ export default function BuyCryptoScreen() {
     resetExecution();
     const amountUsdc = parseUsdc(amount);
     if (!(amountUsdc > 0)) {
-      setError('Informe uma quantidade de USDC maior que zero.');
+      setError(
+        direction === 'sell'
+          ? `Informe uma quantidade de ${networkAsset(asset)} maior que zero.`
+          : 'Informe uma quantidade de USDC maior que zero.',
+      );
       return;
     }
 
@@ -486,13 +616,19 @@ export default function BuyCryptoScreen() {
       const session = await loadNexaSession();
       if (!session) throw new Error('Sua sessão Nexa expirou.');
       const response =
-        asset === 'PAXG'
-          ? await getPremiumGoldQuote(session.accessToken, amountUsdc)
-          : await getWalletFirstSwapQuote(
+        direction === 'sell'
+          ? await getInvestSellQuote(
               session.accessToken,
-              asset,
-              amountUsdc,
-            );
+              networkAsset(asset),
+              amount.trim().replace(',', '.'),
+            )
+          : asset === 'PAXG'
+            ? await getPremiumGoldQuote(session.accessToken, amountUsdc)
+            : await getWalletFirstSwapQuote(
+                session.accessToken,
+                asset,
+                amountUsdc,
+              );
       setQuote(response);
     } catch (caught) {
       setError(
@@ -512,6 +648,21 @@ export default function BuyCryptoScreen() {
     try {
       const session = await loadNexaSession();
       if (!session) throw new Error('Sua sessão Nexa expirou.');
+
+      if (direction === 'sell') {
+        const sellResponse = await prepareInvestSell(
+          session.accessToken,
+          networkAsset(asset),
+          amount.trim().replace(',', '.'),
+        );
+        if (!sellResponse?.intentToken || !sellResponse?.swapTransaction) {
+          throw new Error('A Nexa não retornou uma operação válida.');
+        }
+        setPrepared(sellResponse);
+        setCredentials(null);
+        setQuote(sellResponse.quote || quote);
+        return;
+      }
 
       const response =
         asset === 'PAXG'
@@ -609,8 +760,43 @@ export default function BuyCryptoScreen() {
       <Eyebrow>CONVERTER</Eyebrow>
       <Title>Converter</Title>
       <Paragraph>
-        Use seu USDC para acessar Bitcoin, Ethereum ou Ouro Digital. Confira o que você envia, o que recebe e as condições antes de confirmar.
+        {direction === 'sell'
+          ? 'Venda WBTC, WETH ou PAXG de volta para USDC na sua carteira. Confira o que você envia, o que recebe e o spread antes de confirmar.'
+          : 'Use seu USDC para acessar WBTC (Bitcoin embrulhado), WETH (Ether embrulhado) ou PAXG (ouro tokenizado). Confira o que você envia, o que recebe e as condições antes de confirmar.'}
       </Paragraph>
+
+      <Card>
+        <View style={styles.assetRow}>
+          {(
+            [
+              { value: 'buy', label: 'Comprar' },
+              { value: 'sell', label: 'Vender' },
+            ] as const
+          ).map((item) => (
+            <Pressable
+              key={item.value}
+              onPress={() => {
+                setDirection(item.value);
+                setQuote(null);
+                resetExecution();
+              }}
+              style={[
+                styles.assetButton,
+                direction === item.value && styles.assetButtonActive,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.assetText,
+                  direction === item.value && styles.assetTextActive,
+                ]}
+              >
+                {item.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </Card>
 
       <Card>
         <Text style={styles.label}>Qual ativo?</Text>
@@ -631,13 +817,14 @@ export default function BuyCryptoScreen() {
             </Pressable>
           ))}
         </View>
-        {asset === 'PAXG' ? (
-          <Text style={styles.goldNote}>
-            Ouro Digital é comprado com seu USDC e aparece na sua carteira após a confirmação.
-          </Text>
-        ) : null}
+        <Text style={styles.goldNote}>
+          {INVEST_SELL_LABELS[networkAsset(asset)].disclosure}
+          {asset === 'PAXG' && direction === 'sell'
+            ? ' A venda sai da rede Ethereum: o gas de origem é por sua conta.'
+            : ''}
+        </Text>
         <Field
-          label="Você envia"
+          label={direction === 'sell' ? `Você vende (${networkAsset(asset)})` : 'Você envia (USDC)'}
           value={amount}
           onChangeText={(value) => {
             setAmount(value);
@@ -645,7 +832,7 @@ export default function BuyCryptoScreen() {
             resetExecution();
           }}
           keyboardType="decimal-pad"
-          placeholder="Ex.: 0,50"
+          placeholder={direction === 'sell' ? 'Ex.: 0,001' : 'Ex.: 0,50'}
         />
         <ActionButton
           label="Ver cotação"
@@ -657,15 +844,23 @@ export default function BuyCryptoScreen() {
       {quote ? (
         <Card style={styles.quoteCard}>
           <Text style={styles.kicker}>{quote.label || 'RESUMO DA CONVERSÃO'}</Text>
-          <Text style={styles.flowLabel}>Você envia</Text>
-          <Text style={styles.from}>{formatUsdc(quote.from?.amount)}</Text>
+          <Text style={styles.flowLabel}>{direction === 'sell' ? 'Você vende' : 'Você envia'}</Text>
+          <Text style={styles.from}>
+            {direction === 'sell'
+              ? formatAsset(quote.from?.amount, asset)
+              : formatUsdc(quote.from?.amount)}
+          </Text>
           <View style={styles.arrowWrap}><Text style={styles.arrow}>↓</Text></View>
           <Text style={styles.flowLabel}>Você recebe</Text>
           <Text style={styles.receive}>
-            {formatAsset(quote.to?.estimatedAmount, asset)}
+            {direction === 'sell'
+              ? formatUsdc(quote.to?.estimatedAmount)
+              : formatAsset(quote.to?.estimatedAmount, asset)}
           </Text>
           <Text style={styles.network}>
-            {asset === 'PAXG' ? 'Você recebe · Ouro Digital' : `Você recebe · ${assetName(asset)}`}
+            {direction === 'sell'
+              ? `Você recebe · USDC na Polygon (mínimo ${formatUsdc(quote.to?.minimumAmount)}; spread Nexa de ${Number(quote.nexaSpreadPercent || 0).toLocaleString('pt-BR')}% incluído)`
+              : `Você recebe · ${assetName(asset)}`}
           </Text>
           <View style={styles.quoteDivider} />
           <Text style={styles.quoteDetail}>Cotação e taxas são confirmadas antes da autorização da sua wallet.</Text>
@@ -680,7 +875,7 @@ export default function BuyCryptoScreen() {
           )}
           {!prepared && !txHash ? (
             <ActionButton
-              label={asset === 'PAXG' ? 'Revisar conversão' : 'Revisar conversão'}
+              label={direction === 'sell' ? 'Revisar venda' : 'Revisar conversão'}
               onPress={preparePurchase}
               loading={working}
             />
@@ -688,7 +883,17 @@ export default function BuyCryptoScreen() {
         </Card>
       ) : null}
 
-      {prepared && credentials && !txHash ? (
+      {direction === 'sell' && prepared && !txHash ? (
+        <SellConfirmation
+          asset={asset}
+          prepared={prepared}
+          onTxHash={setTxHash}
+          onConfirmation={setConfirmation}
+          onError={setError}
+        />
+      ) : null}
+
+      {direction === 'buy' && prepared && credentials && !txHash ? (
         <SponsoredConfirmation
           asset={asset}
           prepared={prepared}
@@ -713,7 +918,9 @@ export default function BuyCryptoScreen() {
           </Badge>
           {completed ? (
             <Text style={styles.success}>
-              {formatAsset(confirmation.receivedAmount, asset)} confirmado na sua wallet.
+              {direction === 'sell'
+                ? `${formatUsdc(confirmation.receivedUsdc)} confirmado na sua wallet.`
+                : `${formatAsset(confirmation.receivedAmount, asset)} confirmado na sua wallet.`}
             </Text>
           ) : (
             <>
