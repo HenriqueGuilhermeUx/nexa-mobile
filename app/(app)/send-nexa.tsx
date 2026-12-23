@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useEmbeddedEthereumWallet } from '@privy-io/expo';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import {
   ActionButton,
@@ -16,10 +16,20 @@ import {
 } from '@/components/ui';
 import { loadNexaSession } from '@/lib/session';
 import {
+  loadTransferContacts,
+  recordTransferContact,
+  toggleTransferContactFavorite,
+  type TransferContact,
+} from '@/lib/transferContacts';
+import {
   confirmDirectTransfer,
+  isInsufficientGasError,
+  lookupUserByUsername,
   normalizeWalletAddress,
   prepareDirectTransfer,
+  readGasSponsorship,
   sendPreparedWalletTransaction,
+  truncateWalletAddress,
 } from '@/lib/walletFirstActions';
 import { colors, spacing } from '@/theme';
 
@@ -49,7 +59,16 @@ function friendlyTransferError(error: unknown, username?: string) {
   if (message.includes('INSUFFICIENT_ONCHAIN_USDC')) {
     return 'Seu saldo USDC disponível não é suficiente para este envio.';
   }
+  if (isInsufficientGasError(error)) {
+    return 'Você não tem POL suficiente para o gas desta transferência na rede Polygon. Adicione um pouco de POL na sua carteira e tente novamente.';
+  }
   return message || 'Não foi possível preparar a transferência.';
+}
+
+interface ResolvedRecipient {
+  username: string;
+  fullName?: string;
+  handle?: string;
 }
 
 export default function SendNexaScreen() {
@@ -58,10 +77,27 @@ export default function SendNexaScreen() {
   const [username, setUsername] = useState('');
   const [amount, setAmount] = useState('');
   const [prepared, setPrepared] = useState<any>(null);
+  const [recipient, setRecipient] = useState<ResolvedRecipient | null>(null);
+  const [recipientNeedsWallet, setRecipientNeedsWallet] =
+    useState<ResolvedRecipient | null>(null);
+  const [contacts, setContacts] = useState<TransferContact[]>([]);
   const [txHash, setTxHash] = useState('');
   const [confirmation, setConfirmation] = useState<any>(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    loadTransferContacts()
+      .then(setContacts)
+      .catch(() => undefined);
+  }, []);
+
+  const gasSponsorship = prepared ? readGasSponsorship(prepared) : null;
+  const receiverAddress = truncateWalletAddress(prepared?.receiver?.walletAddress);
+  const receiverFullName =
+    recipient?.fullName || prepared?.receiver?.fullName || '';
+  const receiverUsername =
+    prepared?.receiver?.username || recipient?.username || username.trim().replace(/^@/, '');
 
   async function providerFor(address: string) {
     const expected = normalizeWalletAddress(address);
@@ -78,13 +114,53 @@ export default function SendNexaScreen() {
     throw new Error('A carteira deste dispositivo não expôs o provedor de assinatura.');
   }
 
+  function resetRecipient() {
+    setRecipientNeedsWallet(null);
+    setUsername('');
+    setPrepared(null);
+    setConfirmation(null);
+    setError('');
+  }
+
+  async function shareInvite() {
+    if (!recipientNeedsWallet) return;
+    try {
+      await Share.share({
+        message:
+          `Oi! Quero te enviar USDC pela Nexa, mas você ainda precisa ativar a wallet no app. ` +
+          `Abre a Nexa e ativa a wallet para receber — aí eu envio de novo, sem custo.`,
+      });
+    } catch {
+      // Compartilhar é opcional; o usuário pode avisar por outro canal.
+    }
+  }
+
+  async function toggleFavorite(contactUsername: string) {
+    try {
+      const updated = await toggleTransferContactFavorite(contactUsername);
+      setContacts(updated);
+    } catch {
+      // Favorito é local e opcional; não bloqueia o envio.
+    }
+  }
+
+  function pickContact(contact: TransferContact) {
+    setUsername(`@${contact.username}`);
+    setPrepared(null);
+    setConfirmation(null);
+    setRecipientNeedsWallet(null);
+    setError('');
+  }
+
   async function review() {
     setError('');
     setPrepared(null);
     setConfirmation(null);
     setTxHash('');
+    setRecipient(null);
+    setRecipientNeedsWallet(null);
     const amountUsdc = parseUsdc(amount);
-    const receiverUsername = username.trim().replace(/^@/, '');
+    const receiverUsername = username.trim().replace(/^@/, '').toLowerCase();
     if (!receiverUsername) {
       setError('Informe o @username do destinatário.');
       return;
@@ -95,9 +171,32 @@ export default function SendNexaScreen() {
     }
 
     setWorking(true);
+    let resolvedFullName: string | undefined;
     try {
       const session = await loadNexaSession();
       if (!session) throw new Error('Sua sessão Nexa expirou.');
+      // Resolve o nome completo antes do prepare: a revisão mostra nome + @ +
+      // endereço, e o erro de wallet não ativada já vem com o nome.
+      try {
+        const lookup = await lookupUserByUsername(session.accessToken, receiverUsername);
+        const found = lookup?.user;
+        if (!found) throw new Error('Usuário Nexa não encontrado. Confira o @username.');
+        resolvedFullName = found.fullName || undefined;
+        setRecipient({
+          username: String(found.username || receiverUsername),
+          fullName: resolvedFullName,
+          handle: found.handle,
+        });
+      } catch (lookupError) {
+        // Se a busca falhar, o prepare continua sendo a autoridade: ele falha
+        // com o erro correto quando o usuário não existe.
+        if (
+          lookupError instanceof Error &&
+          lookupError.message.includes('não encontrado')
+        ) {
+          throw lookupError;
+        }
+      }
       const response = await prepareDirectTransfer(
         session.accessToken,
         receiverUsername,
@@ -108,7 +207,15 @@ export default function SendNexaScreen() {
       }
       setPrepared(response);
     } catch (caught) {
-      setError(friendlyTransferError(caught, receiverUsername));
+      const message = caught instanceof Error ? caught.message : String(caught || '');
+      if (message.includes('RECEIVER_WALLET_REQUIRED')) {
+        setRecipientNeedsWallet({
+          username: receiverUsername,
+          fullName: resolvedFullName,
+        });
+      } else {
+        setError(friendlyTransferError(caught, receiverUsername));
+      }
     } finally {
       setWorking(false);
     }
@@ -124,7 +231,35 @@ export default function SendNexaScreen() {
       hash,
     );
     setConfirmation(result);
+    if (result?.completed === true) {
+      // Guarda o destinatário nos contatos (só no aparelho).
+      recordTransferContact({
+        username: String(
+          result.receiver?.username || prepared.receiver?.username || username,
+        ),
+        fullName: recipient?.fullName || prepared.receiver?.fullName,
+        walletAddress: prepared.receiver?.walletAddress,
+      })
+        .then(setContacts)
+        .catch(() => undefined);
+    }
     return result;
+  }
+
+  async function assertPolForGas(provider: any, address: string) {
+    try {
+      const balance = await provider.request({
+        method: 'eth_getBalance',
+        params: [address, 'latest'],
+      });
+      if (typeof balance === 'string' && BigInt(balance) === 0n) {
+        throw new Error('NO_POL_FOR_GAS');
+      }
+    } catch (caught) {
+      if (caught instanceof Error && caught.message === 'NO_POL_FOR_GAS') throw caught;
+      // Não foi possível consultar o saldo de POL: deixa a wallet tentar e
+      // mostra o erro dela com texto amigável.
+    }
   }
 
   async function signAndSend() {
@@ -133,6 +268,9 @@ export default function SendNexaScreen() {
     setWorking(true);
     try {
       const provider = await providerFor(prepared.sender.walletAddress);
+      if (!readGasSponsorship(prepared).sponsored) {
+        await assertPolForGas(provider, prepared.sender.walletAddress);
+      }
       const hash = await sendPreparedWalletTransaction(
         provider,
         prepared.transactionRequest,
@@ -159,7 +297,25 @@ export default function SendNexaScreen() {
     }
   }
 
+  async function favoriteRecipient() {
+    if (!receiverUsername) return;
+    try {
+      const updated = await recordTransferContact({
+        username: receiverUsername,
+        fullName: receiverFullName || undefined,
+        walletAddress: prepared?.receiver?.walletAddress,
+        favorite: true,
+      });
+      setContacts(updated);
+    } catch {
+      // Favorito é local e opcional; não bloqueia o envio.
+    }
+  }
+
   const completed = confirmation?.completed === true;
+  const isFavorite = contacts.some(
+    (contact) => contact.username === receiverUsername && contact.favorite,
+  );
 
   return (
     <Screen>
@@ -219,17 +375,87 @@ export default function SendNexaScreen() {
         />
       </Card>
 
+      {contacts.length > 0 ? (
+        <Card>
+          <Text style={styles.kicker}>CONTATOS</Text>
+          {contacts.map((contact) => (
+            <View key={contact.username} style={styles.contactRow}>
+              <Pressable
+                style={styles.contactMain}
+                onPress={() => pickContact(contact)}
+              >
+                <Text style={styles.contactName}>
+                  {contact.fullName ? `${contact.fullName} · ` : ''}@{contact.username}
+                </Text>
+              </Pressable>
+              <Pressable
+                style={styles.starButton}
+                onPress={() => toggleFavorite(contact.username)}
+                accessibilityLabel={
+                  contact.favorite ? 'Remover dos favoritos' : 'Adicionar aos favoritos'
+                }
+              >
+                <Text style={styles.star}>{contact.favorite ? '★' : '☆'}</Text>
+              </Pressable>
+            </View>
+          ))}
+          <Text style={styles.note}>
+            Toque em um contato para preencher o @. A estrela marca favoritos — tudo fica só neste aparelho.
+          </Text>
+        </Card>
+      ) : null}
+
+      {recipientNeedsWallet ? (
+        <Card style={styles.reviewCard}>
+          <Text style={styles.kicker}>DESTINATÁRIO SEM WALLET</Text>
+          <Text style={styles.value}>@{recipientNeedsWallet.username}</Text>
+          <Text style={styles.note}>
+            {recipientNeedsWallet.fullName
+              ? `${recipientNeedsWallet.fullName} ainda precisa ativar a wallet da Nexa para receber USDC.`
+              : 'Essa pessoa ainda precisa ativar a wallet da Nexa para receber USDC.'}
+            {' '}A transferência não pode ser concluída agora — avise a pessoa para abrir a
+            Nexa e ativar a wallet, aí você envia de novo, sem custo.
+          </Text>
+          <ActionButton label="Avisar no WhatsApp" onPress={shareInvite} />
+          <ActionButton
+            label="Escolher outro destinatário"
+            variant="secondary"
+            onPress={resetRecipient}
+          />
+        </Card>
+      ) : null}
+
       {prepared ? (
         <Card style={styles.reviewCard}>
           <Text style={styles.kicker}>REVISÃO</Text>
           <Text style={styles.amount}>{formatUsdc(prepared.amountUsdc)}</Text>
           <Text style={styles.label}>Destinatário</Text>
-          <Text style={styles.value}>@{prepared.receiver?.username}</Text>
+          {receiverFullName ? (
+            <Text style={styles.value}>{receiverFullName}</Text>
+          ) : null}
+          <Text style={styles.username}>@{receiverUsername}</Text>
+          {receiverAddress ? (
+            <Text style={styles.address}>Wallet {receiverAddress}</Text>
+          ) : null}
+          <Pressable onPress={favoriteRecipient} disabled={isFavorite}>
+            <Text style={styles.favoriteAction}>
+              {isFavorite ? '★ Favorito' : '☆ Adicionar aos favoritos'}
+            </Text>
+          </Pressable>
+          <Text style={styles.label}>Gas</Text>
+          <Text style={styles.value}>
+            {gasSponsorship?.sponsored ? 'Gas por conta da Nexa' : 'Você paga o gas em POL'}
+          </Text>
+          <Text style={styles.note}>
+            {gasSponsorship?.sponsored
+              ? 'A Nexa cobre o gas desta transferência na rede Polygon. Você não paga nada pelo envio.'
+              : 'O envio roda na rede Polygon e precisa de um pouco de POL na sua carteira para o gas. A transferência em USDC continua gratuita.'}
+          </Text>
           <Text style={styles.note}>
             A Nexa já confirmou que a conta destinatária está apta a receber. O envio sai da sua própria wallet somente depois da sua autorização.
           </Text>
           <Text style={styles.warning}>
-            Confira o @username e o valor antes de continuar. Operações confirmadas na blockchain podem ser irreversíveis.
+            Confira o nome, o @username e o valor antes de continuar. Operações confirmadas na blockchain podem ser irreversíveis.
           </Text>
           {!txHash ? (
             <ActionButton
@@ -300,6 +526,21 @@ const styles = StyleSheet.create({
   amount: { color: colors.text, fontSize: 32, fontWeight: '900', marginTop: spacing.md },
   label: { color: colors.muted, fontSize: 12, marginTop: spacing.md },
   value: { color: colors.text, fontSize: 18, fontWeight: '800', marginTop: 4 },
+  username: { color: colors.text, fontSize: 16, fontWeight: '700', marginTop: 4 },
+  address: { color: colors.muted, fontSize: 13, marginTop: 4 },
+  favoriteAction: { color: colors.cyan, fontSize: 13, fontWeight: '700', marginTop: spacing.md },
+  contactRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    marginTop: spacing.sm,
+    paddingTop: spacing.sm,
+  },
+  contactMain: { flex: 1 },
+  contactName: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  starButton: { paddingHorizontal: spacing.sm, paddingVertical: 4 },
+  star: { color: colors.cyan, fontSize: 20 },
   note: { color: colors.muted, lineHeight: 20, marginVertical: spacing.md },
   warning: {
     color: colors.warning,

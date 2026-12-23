@@ -41,6 +41,39 @@ async function postJson<T>(
   return payload as T;
 }
 
+async function getJson<T>(accessToken: string, path: string): Promise<T> {
+  const response = await fetch(`${config.apiUrl}${path}`, {
+    method: 'GET',
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${accessToken}`,
+      'X-Nexa-App-Version': config.appVersion,
+      'X-Nexa-App-Build': config.appBuild,
+      'X-Nexa-Platform': Platform.OS,
+    },
+  });
+
+  const text = await response.text();
+  let payload: any = {};
+  try {
+    payload = text ? JSON.parse(text) : {};
+  } catch {
+    payload = { message: text };
+  }
+
+  if (!response.ok) {
+    const raw = payload?.message || payload?.error || payload?.code;
+    const message = Array.isArray(raw)
+      ? raw.join(', ')
+      : typeof raw === 'object'
+        ? JSON.stringify(raw)
+        : String(raw || `Falha na API (${response.status}).`);
+    throw new Error(message);
+  }
+
+  return payload as T;
+}
+
 export type PreparedWalletTransaction = {
   chainId: number;
   from: string;
@@ -82,6 +115,14 @@ export function confirmDirectTransfer(
     accessToken,
     '/wallet-v15/transfer/onchain-direct/confirm',
     { receiverUsername, amountUsdc, txHash },
+  );
+}
+
+/** Resolve um @username para exibir nome completo na revisão (GET /user/by-username). */
+export function lookupUserByUsername(accessToken: string, username: string) {
+  return getJson<any>(
+    accessToken,
+    `/user/by-username/${encodeURIComponent(username.trim().replace(/^@/, '').toLowerCase())}`,
   );
 }
 
@@ -187,6 +228,54 @@ export function confirmPremiumGoldPurchase(
 
 export function normalizeWalletAddress(value: unknown) {
   return String(value || '').trim().toLowerCase();
+}
+
+export function truncateWalletAddress(value: unknown) {
+  const address = String(value || '').trim();
+  if (!/^0x[a-fA-F0-9]{40}$/.test(address)) return '';
+  return `${address.slice(0, 6)}…${address.slice(-4)}`;
+}
+
+export type GasSponsorship = {
+  sponsored: boolean;
+  source: 'backend' | 'default';
+};
+
+/**
+ * Lê o patrocínio de gas da resposta do prepare.
+ * O backend (PR transferencias-patrocinio-limites) vai passar a informar o campo;
+ * enquanto ele não existir, assume que o usuário paga o gas em POL — nunca
+ * prometa patrocínio que não foi confirmado.
+ */
+export function readGasSponsorship(prepared: any): GasSponsorship {
+  const candidates = [
+    prepared?.gasSponsorship?.sponsored,
+    prepared?.gasSponsored,
+    prepared?.sponsorship?.sponsored,
+    prepared?.gas?.sponsored,
+    prepared?.transactionRequest?.gasSponsored,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === 'boolean') {
+      return { sponsored: candidate, source: 'backend' };
+    }
+  }
+  return { sponsored: false, source: 'default' };
+}
+
+export function isInsufficientGasError(error: unknown) {
+  const message = String(
+    (error as any)?.message || error || '',
+  ).toLowerCase();
+  return (
+    message.includes('no_pol_for_gas') ||
+    message.includes('insufficient funds') ||
+    message.includes('insufficient pol') ||
+    message.includes('insufficient_gas') ||
+    message.includes('out of gas') ||
+    message.includes('gas required exceeds') ||
+    message.includes('exceeds the balance')
+  );
 }
 
 export async function assertPolygonProvider(provider: any) {
