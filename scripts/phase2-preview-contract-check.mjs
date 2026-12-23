@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import { parsePhase2Capabilities,parsePhase2Catalog,giftOrderStatusLabel,verifiedYieldShare } from '../src/lib/phase2Preview.ts';
+const c=parsePhase2Capabilities({schemaVersion:1,giftCards:{catalogAvailable:true,purchaseAvailable:false},earn:{feeVerified:true,newDepositsAvailable:false},virtualCard:{issuanceAvailable:false}});
+assert.equal(c.catalogAvailable,true);assert.equal(c.purchaseAvailable,false);
+assert.equal(parsePhase2Capabilities({schemaVersion:2,giftCards:{catalogAvailable:true}}).catalogAvailable,false);
+assert.equal(parsePhase2Capabilities({schemaVersion:1,giftCards:{catalogAvailable:"true",purchaseAvailable:true}}).purchaseAvailable,false);
+assert.equal(parsePhase2Capabilities({schemaVersion:1,earn:{newDepositsAvailable:true}}).earnNewDepositsAvailable,false);
+assert.equal(verifiedYieldShare(c,3000),30);assert.equal(verifiedYieldShare(c,6000),null);
+assert.equal(verifiedYieldShare(parsePhase2Capabilities({}),3000),null);
+const p={productId:'1',productName:'Test BR',brand:'Test',currency:'BRL',fixedDenominationsBrl:[50,25,25]};
+assert.deepEqual(parsePhase2Catalog([p,{...p,productId:'2',currency:'USD'}]),[{productId:'1',productName:'Test BR',brand:'Test',denominationCents:[2500,5000]}]);
+assert.deepEqual(parsePhase2Catalog([p,p]),[]);assert.deepEqual(parsePhase2Catalog([{...p,fixedDenominationsBrl:[25,-1]}]),[]);
+assert.equal(giftOrderStatusLabel('supplier_uncertain'),'Em verificação — não repita a compra');
+assert.equal(giftOrderStatusLabel('not_known'),'Status indisponível');
+console.log('12 phase 2 mobile contract assertions passed.');
