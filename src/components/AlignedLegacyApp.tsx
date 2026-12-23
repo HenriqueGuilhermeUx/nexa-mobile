@@ -1670,7 +1670,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
 
         <Card>
           <Text style={styles.benefit}>✓ Taxa de conversão de 2,99% nos dois sentidos (padrão: 3,99%)</Text>
-          <Text style={styles.benefit}>✓ Rewards: você recebe até 80% dos Rewards gerados</Text>
+          <Text style={styles.benefit}>✓ Rewards: condições conforme o produto e o plano</Text>
           <Text style={styles.benefit}>✓ Atendimento prioritário</Text>
           <Text style={styles.benefit}>✓ Benefícios Premium exibidos diretamente no app</Text>
           <PrimaryButton
@@ -1793,7 +1793,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           <MenuTile
             icon="✦"
             title="Rewards"
-            subtitle="Separar USDC · até 80% para você"
+            subtitle="Separar USDC · rendimento variável"
             onPress={() => router.push('/(app)/rewards' as any)}
           />
           <MenuTile icon="⌁" title="Segurança" subtitle="Biometria e proteção" onPress={() => router.push('/security')} />

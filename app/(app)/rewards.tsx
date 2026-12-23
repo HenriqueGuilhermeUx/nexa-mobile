@@ -752,7 +752,7 @@ export default function RewardsScreen() {
       <Title>Separar USDC no Rewards.</Title>
       <Paragraph>
         Você escolhe quanto separar. O valor fica bloqueado enquanto participa.
-        A Nexa aloca esse saldo em produtos elegíveis e repassa rendimento com spread.
+        Seu USDC participa de estratégias elegíveis, com rendimento variável e condições conforme o produto e o plano.
       </Paragraph>
 
       {premium ? (
