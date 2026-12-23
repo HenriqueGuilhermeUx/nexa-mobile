@@ -321,7 +321,7 @@ export default function CustodyScreen({
         active={currentMode === 'nexa' || currentMode === 'hybrid'}
         title="Recursos Nexa"
         subtitle="Mais simples para o dia a dia."
-        bullets={['Pix e transferências por @username', 'Compra automática e Premium', 'Operações instantâneas no app']}
+        bullets={['Pix e transferências por @username', 'Compra automática e Premium', 'Preço na cara antes de confirmar; liquidação em até 2h em horário comercial']}
         accent="#31D7FF"
         onPress={() => setSelectedMode('nexa')}
       />

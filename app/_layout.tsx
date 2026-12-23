@@ -64,6 +64,7 @@ export default function RootLayout() {
             <Stack.Screen name="index" options={{ headerShown: false }} />
             <Stack.Screen name="sign-in" options={{ title: 'Bem-vindo de volta' }} />
             <Stack.Screen name="sign-up" options={{ title: 'Crie sua Nexa' }} />
+            <Stack.Screen name="waitlist" options={{ title: 'Lista de espera' }} />
             <Stack.Screen name="legacy" options={{ headerShown: false }} />
             <Stack.Screen name="assistant" options={{ title: 'Maya · Assistente Nexa' }} />
             <Stack.Screen name="maya-premium" options={{ title: 'Maya · Consultoria Premium' }} />

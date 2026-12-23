@@ -63,7 +63,7 @@ function operationStatusLabel(status: unknown) {
 function operationKindLabel(kind: unknown) {
   return String(kind || '').toLowerCase() === 'redeem'
     ? 'Resgate Rewards'
-    : 'Turbinar USDC';
+    : 'Separar USDC no Rewards';
 }
 
 function formatDateTime(value: unknown) {
@@ -342,7 +342,7 @@ export default function RewardsScreen() {
     setError('');
     setQuote(null);
     if (requested <= 0) {
-      setError('Informe quanto USDC deseja turbinar.');
+      setError('Informe quanto USDC deseja separar no Rewards.');
       return;
     }
     setWorking(true);
@@ -522,7 +522,7 @@ export default function RewardsScreen() {
     const requested = parseAmount(amount);
     setError('');
     if (requested <= 0) {
-      setError('Informe quanto USDC deseja turbinar.');
+      setError('Informe quanto USDC deseja separar no Rewards.');
       return;
     }
     setWorking(true);
@@ -573,7 +573,7 @@ export default function RewardsScreen() {
 
       if (!Number.isFinite(polygonUsdc) || polygonUsdc + 0.000001 < requested) {
         throw new Error(
-          `Saldo disponível na Polygon insuficiente para turbinar ${formatUsdc(requested)}. Nenhuma nova movimentação foi feita.`,
+          `Saldo disponível na Polygon insuficiente para separar no Rewards ${formatUsdc(requested)}. Nenhuma nova movimentação foi feita.`,
         );
       }
 
@@ -598,7 +598,7 @@ export default function RewardsScreen() {
       );
       await refreshPosition(session.accessToken);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Não foi possível concluir o Turbinar.');
+      setError(caught instanceof Error ? caught.message : 'Não foi possível concluir a separação no Rewards.');
     } finally {
       setWorking(false);
     }
@@ -749,7 +749,7 @@ export default function RewardsScreen() {
   return (
     <Screen>
       <Eyebrow>REWARDS</Eyebrow>
-      <Title>Turbinar seu USDC.</Title>
+      <Title>Separar USDC no Rewards.</Title>
       <Paragraph>
         Você escolhe quanto separar. O valor fica bloqueado enquanto participa.
         A Nexa aloca esse saldo em produtos elegíveis e repassa rendimento com spread.
