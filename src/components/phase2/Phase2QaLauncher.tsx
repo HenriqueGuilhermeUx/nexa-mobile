@@ -9,12 +9,12 @@ import { Phase2ProductsPreview } from './Phase2ProductsPreview';
 const sections: ReadonlyArray<{ id: Phase2Section; title: string; detail: string }> = [
   { id: 'giftCards', title: 'Loja', detail: 'Gift cards e mercearia' },
   { id: 'earn', title: 'Rewards', detail: 'Rendimento em USDC' },
-  { id: 'virtualCard', title: 'Cartão virtual', detail: 'Emissão em preparação' },
 ];
 
 /**
  * Mounted only on the authenticated wallet-first home. No new Expo route,
  * backend requests, purchases, vault actions, KYC, card numbers or secrets.
+ * The deferred card is omitted from the launcher. Changing sections resets only local QA.
  * Both a dev build and an explicit opt-in are required, with execution OFF.
  */
 export function Phase2QaLauncher() {
@@ -47,6 +47,7 @@ export function Phase2QaLauncher() {
         <Screen>
           <ActionButton label="Fechar prévia" variant="secondary" onPress={close} />
           <Badge tone="warning">Demonstração · sem operações reais</Badge>
+          <Text style={styles.detail}>Fechar ou trocar seção reinicia somente a simulação local.</Text>
           <View style={styles.tabs}>
             {sections.map(item => (
               <Pressable key={item.id} accessibilityRole="button"
