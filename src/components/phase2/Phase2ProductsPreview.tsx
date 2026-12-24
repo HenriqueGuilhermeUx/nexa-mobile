@@ -5,6 +5,7 @@ import { colors, spacing } from '@/theme';
 import {
   parsePhase2Capabilities, parsePhase2Catalog, verifiedYieldShare, giftOrderStatusLabel,
 } from '@/lib/phase2Preview';
+import { advanceGiftQa, giftQaNextObservations, giftQaQuoteMessage, isGiftQaTerminal, newGiftQaJourney, type GiftQaOrder } from '@/lib/phase2GiftQa';
 import type { Phase2Section } from '@/lib/phase2Qa';
 
 interface Props {
@@ -19,24 +20,25 @@ interface Props {
 }
 const money = (cents: number) => (cents / 100).toLocaleString('pt-BR', {style:'currency',currency:'BRL'});
 
-const qaStates = [
-  { value: 'supplier_inflight', label: 'Processando' },
-  { value: 'supplier_uncertain', label: 'Em verificação' },
-  { value: 'delivered', label: 'Entregue' },
-  { value: 'refunded', label: 'Estornado' },
-] as const;
+const qaObservationLabel:Record<GiftQaOrder,string> = {
+  debit_inflight:'Pagamento em processamento', payment_uncertain:'Pagamento em verificação',
+  paid:'Pagamento confirmado', supplier_inflight:'Pedido enviado', supplier_uncertain:'Fornecedor em verificação',
+  delivery_ready:'Código pronto', delivered:'Entrega confirmada', refund_ready:'Ausência de pedido e cobrança confirmada',
+  refund_inflight:'Estorno em processamento', refund_uncertain:'Estorno em verificação',
+  refunded:'Estorno confirmado', cancelled:'Ausência de débito confirmada',
+};
 
 /** Display-only product previews; no API, PAN, purchase button or wallet actions. */
 export function Phase2ProductsPreview(props: Props) {
   const c = parsePhase2Capabilities(props.capabilities);
   const items = useMemo(() => parsePhase2Catalog(props.catalog), [props.catalog]);
   const [selection, setSelection] = useState<{id:string;cents:number} | null>(null);
-  const [simulatedStatus, setSimulatedStatus] = useState<string | null>(null);
+  const [journey,setJourney] = useState(newGiftQaJourney);
   const selected = items.find(p => p.productId === selection?.id &&
     selection !== null && p.denominationCents.includes(selection.cents));
   const fee = verifiedYieldShare(c, props.verifiedProviderFeeBps);
   const show = (section: Phase2Section) => props.section === undefined || props.section === section;
-  const orderStatus = props.illustrative === true ? simulatedStatus ?? props.orderStatus : props.orderStatus;
+  const orderStatus = props.illustrative === true ? journey.order ?? props.orderStatus : props.orderStatus;
   return (
     <View style={styles.container}>
       <Eyebrow>{props.illustrative === true ? 'SIMULAÇÃO SEM VALOR REAL' : 'HOMOLOGAÇÃO INTERNA'}</Eyebrow>
@@ -54,8 +56,10 @@ export function Phase2ProductsPreview(props: Props) {
                 const chosen = selection?.id === p.productId && selection?.cents === cents;
                 return <Pressable key={cents} accessibilityRole="button"
                   accessibilityLabel={'Selecionar ' + p.productName + ' ' + money(cents)}
-                  accessibilityState={{selected:chosen}}
-                  onPress={() => { setSelection({id:p.productId,cents}); setSimulatedStatus(null); }}
+                  disabled={props.illustrative === true && journey.order !== null}
+                  accessibilityState={{selected:chosen,disabled:props.illustrative === true && journey.order !== null}}
+                  onPress={() => { if (props.illustrative === true && journey.order !== null) return;
+                    setSelection({id:p.productId,cents}); setJourney(s => advanceGiftQa(s,{type:'select'})); }}
                   style={[styles.option,chosen && styles.selected]}>
                   <Text style={styles.heading}>{money(cents)}</Text>
                 </Pressable>;
@@ -70,28 +74,47 @@ export function Phase2ProductsPreview(props: Props) {
           <Text style={styles.heading}>{selected.productName}</Text>
           <Paragraph>Valor de face: {money(selection.cents)}. O preço final e a disponibilidade precisam ser confirmados pelo servidor.</Paragraph>
           <Badge tone="warning">Compra desabilitada na prévia</Badge>
-          {props.illustrative === true && simulatedStatus === null ? (
-            <ActionButton label="Simular acompanhamento do pedido" variant="secondary"
-              onPress={() => setSimulatedStatus('supplier_inflight')} />
-          ) : null}
+          {props.illustrative === true && journey.order === null ? <>
+            <Paragraph>{giftQaQuoteMessage(journey.quote)}</Paragraph>
+            <View style={styles.options}>
+              {([
+                ['ready','Cotação fictícia válida'],['expired','Cotação vencida'],
+                ['insufficient_balance','Saldo insuficiente'],['supplier_unavailable','Fornecedor indisponível'],
+              ] as const).map(([outcome,label]) => (
+                <Pressable key={outcome} accessibilityRole="button"
+                  accessibilityState={{selected:journey.quote===outcome}}
+                  onPress={()=>setJourney(s=>advanceGiftQa(s,{type:'quote',outcome}))}
+                  style={[styles.option,journey.quote===outcome&&styles.selected]}>
+                  <Text style={styles.heading}>{label}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {journey.quote==='ready' ? <>
+              <Paragraph>Total fictício: {money(selection.cents)}. Taxas e saldo reais não consultados.</Paragraph>
+              <ActionButton label="Simular acompanhamento (sem débito)" variant="secondary"
+                onPress={()=>setJourney(s=>advanceGiftQa(s,{type:'start_simulation'}))} />
+            </> : null}
+          </> : null}
         </Card> : null}
         {orderStatus != null ? <Card>
           <Text style={styles.heading}>{props.illustrative === true ? 'Pedido fictício' : 'Pedido'}</Text>
           <Paragraph>{giftOrderStatusLabel(orderStatus)}</Paragraph>
-          {props.illustrative === true ? <>
-            <Text style={styles.muted}>Testar as situações de acompanhamento:</Text>
+          {props.illustrative === true && journey.order !== null ? <>
+            <Text style={styles.muted}>Estado simulado: {qaObservationLabel[journey.order]}</Text>
+            {!isGiftQaTerminal(journey) ? <Text style={styles.muted}>Observe o próximo estado possível:</Text> : null}
             <View style={styles.options}>
-              {qaStates.map(s => (
-                <Pressable key={s.value} accessibilityRole="button"
-                  accessibilityState={{selected:simulatedStatus === s.value}}
-                  accessibilityLabel={'Simular status ' + s.label}
-                  onPress={() => setSimulatedStatus(s.value)}
-                  style={[styles.option,simulatedStatus === s.value && styles.selected]}>
-                  <Text style={styles.heading}>{s.label}</Text>
+              {giftQaNextObservations(journey).map(status => (
+                <Pressable key={status} accessibilityRole="button"
+                  accessibilityLabel={'Simular observação: '+qaObservationLabel[status]}
+                  onPress={()=>setJourney(s=>advanceGiftQa(s,{type:'observe',status}))}
+                  style={styles.option}>
+                  <Text style={styles.heading}>{qaObservationLabel[status]}</Text>
                 </Pressable>
               ))}
             </View>
-            <Paragraph>Mesmo em “Entregue”, nenhum código real foi emitido.</Paragraph>
+            {isGiftQaTerminal(journey) ? <ActionButton label="Encerrar simulação" variant="secondary"
+              onPress={()=>{setJourney(s=>advanceGiftQa(s,{type:'reset_terminal'}));setSelection(null);}} /> : null}
+            <Paragraph>Nenhum pedido real, código, débito ou estorno foi executado.</Paragraph>
           </> : null}
         </Card> : null}
       </> : null}
