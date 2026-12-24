@@ -120,6 +120,8 @@ export default function TaxReportScreen() {
           <Pressable
             key={y}
             accessibilityRole="button"
+            accessibilityLabel={`Ano ${y}`}
+            accessibilityState={{ selected: y === year }}
             onPress={() => setYear(y)}
             style={[styles.yearChip, y === year && styles.yearChipActive]}
           >

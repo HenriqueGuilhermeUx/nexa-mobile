@@ -33,6 +33,7 @@ import {
   withdrawRewardsFull,
 } from '@/lib/rewardsActions';
 import { nexaApi } from '@/lib/api';
+import { parsePremiumStatus } from '@/lib/premiumStatus';
 import { loadNexaSession } from '@/lib/session';
 import { colors, radius, spacing } from '@/theme';
 
@@ -303,7 +304,7 @@ export default function RewardsScreen() {
         ]);
       setVault(vaultResponse);
       setPosition(positionResponse);
-      setAccountPremium(meResponse?.premium?.isPremium === true);
+      setAccountPremium(parsePremiumStatus(meResponse).kind === 'active');
       void refreshActivity(session.accessToken);
       if (stored) {
         try {

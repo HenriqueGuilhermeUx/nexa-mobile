@@ -142,12 +142,12 @@ export function ForceUpdateGate({ children }: { children: React.ReactNode }) {
           </Text>
 
           {!offline ? (
-            <TouchableOpacity style={styles.button} onPress={openStore}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Atualizar na Google Play" style={styles.button} onPress={openStore}>
               <Text style={styles.buttonText}>Atualizar na Google Play</Text>
             </TouchableOpacity>
           ) : null}
 
-          <TouchableOpacity style={styles.secondaryButton} onPress={checkVersion}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Tentar novamente" style={styles.secondaryButton} onPress={checkVersion}>
             <Text style={styles.secondaryText}>Tentar novamente</Text>
           </TouchableOpacity>
         </View>

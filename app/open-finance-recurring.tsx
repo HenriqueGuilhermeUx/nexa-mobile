@@ -190,7 +190,7 @@ export default function OpenFinanceRecurringScreen() {
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={8} style={styles.backButton}>
             <Text style={styles.backText}>‹</Text>
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
@@ -208,7 +208,7 @@ export default function OpenFinanceRecurringScreen() {
         </View>
 
         {message ? (
-          <TouchableOpacity style={styles.notice} onPress={() => setMessage('')}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Aviso: ${message}. Toque para fechar`} accessibilityLiveRegion="polite" style={styles.notice} onPress={() => setMessage('')}>
             <Text style={styles.noticeText}>{message}</Text>
           </TouchableOpacity>
         ) : null}
@@ -222,6 +222,7 @@ export default function OpenFinanceRecurringScreen() {
               setAmount(value);
               setPreview(null);
             }}
+            accessibilityLabel="Valor mensal em reais"
             placeholder="R$ 2.000,00"
             placeholderTextColor="#64748b"
             keyboardType="decimal-pad"
@@ -235,6 +236,7 @@ export default function OpenFinanceRecurringScreen() {
               setDay(value.replace(/\D/g, '').slice(0, 2));
               setPreview(null);
             }}
+            accessibilityLabel="Dia do mês da recorrência"
             placeholder="08"
             placeholderTextColor="#64748b"
             keyboardType="number-pad"
@@ -248,6 +250,7 @@ export default function OpenFinanceRecurringScreen() {
               setQuantity(value.replace(/\D/g, '').slice(0, 2));
               setPreview(null);
             }}
+            accessibilityLabel="Quantidade de meses"
             placeholder="12"
             placeholderTextColor="#64748b"
             keyboardType="number-pad"
@@ -258,6 +261,7 @@ export default function OpenFinanceRecurringScreen() {
             style={styles.input}
             value={search}
             onChangeText={setSearch}
+            accessibilityLabel="Buscar banco de origem"
             placeholder="Buscar banco"
             placeholderTextColor="#64748b"
             autoCapitalize="none"
@@ -271,6 +275,9 @@ export default function OpenFinanceRecurringScreen() {
               return (
                 <TouchableOpacity
                   key={id}
+                  accessibilityRole="radio"
+                  accessibilityLabel={`Banco ${name}`}
+                  accessibilityState={{ selected: active, checked: active }}
                   style={[styles.bankButton, active ? styles.bankButtonActive : null]}
                   onPress={() => {
                     setSelected(item);
@@ -286,6 +293,9 @@ export default function OpenFinanceRecurringScreen() {
           </View>
 
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Revisar recorrência"
+            accessibilityState={{ disabled: loading || !selected, busy: loading }}
             disabled={loading || !selected}
             onPress={preparePreview}
             style={[styles.secondaryButton, loading || !selected ? styles.disabled : null]}
@@ -310,6 +320,13 @@ export default function OpenFinanceRecurringScreen() {
             ) : null}
 
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={
+                initiationEnabled
+                  ? 'Confirmar e autorizar no banco'
+                  : 'Autorização indisponível'
+              }
+              accessibilityState={{ disabled: loading || !initiationEnabled, busy: loading }}
               disabled={loading || !initiationEnabled}
               onPress={authorize}
               style={[
@@ -345,6 +362,9 @@ export default function OpenFinanceRecurringScreen() {
                   </View>
                   {paymentId && !['cancelado', 'cancelled', 'canceled'].includes(status.toLowerCase()) ? (
                     <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel="Cancelar esta assinatura"
+                      accessibilityState={{ disabled: loading, busy: loading }}
                       disabled={loading}
                       onPress={() => void cancelPayment(paymentId)}
                       style={styles.cancelButton}
@@ -373,9 +393,9 @@ const styles = StyleSheet.create({
   content: { padding: 18, paddingBottom: 48 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 },
   backButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#0b1220',
@@ -426,6 +446,8 @@ const styles = StyleSheet.create({
   bankList: { gap: 8, marginTop: 12, maxHeight: 260 },
   bankButton: {
     borderRadius: 14,
+    minHeight: 48,
+    justifyContent: 'center',
     paddingVertical: 12,
     paddingHorizontal: 13,
     backgroundColor: '#07101e',

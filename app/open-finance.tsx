@@ -234,7 +234,7 @@ export default function OpenFinanceScreen() {
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={8} style={styles.backButton}>
             <Text style={styles.backText}>‹</Text>
           </TouchableOpacity>
           <View style={{ flex: 1 }}>
@@ -252,7 +252,7 @@ export default function OpenFinanceScreen() {
         </View>
 
         {message ? (
-          <TouchableOpacity style={styles.notice} onPress={() => setMessage('')}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Aviso: ${message}. Toque para fechar`} accessibilityLiveRegion="polite" style={styles.notice} onPress={() => setMessage('')}>
             <Text style={styles.noticeText}>{message}</Text>
           </TouchableOpacity>
         ) : null}
@@ -272,6 +272,7 @@ export default function OpenFinanceScreen() {
                 style={styles.input}
                 value={amount}
                 onChangeText={setAmount}
+                accessibilityLabel="Valor em reais"
                 placeholder="R$ 100,00"
                 placeholderTextColor="#64748b"
                 keyboardType="decimal-pad"
@@ -282,6 +283,7 @@ export default function OpenFinanceScreen() {
                 style={styles.input}
                 value={search}
                 onChangeText={setSearch}
+                accessibilityLabel="Buscar banco de origem"
                 placeholder="Buscar banco"
                 placeholderTextColor="#64748b"
                 autoCapitalize="none"
@@ -295,6 +297,9 @@ export default function OpenFinanceScreen() {
                   return (
                     <TouchableOpacity
                       key={id}
+                      accessibilityRole="radio"
+                      accessibilityLabel={`Banco ${name}`}
+                      accessibilityState={{ selected: active, checked: active }}
                       style={[styles.bankButton, active ? styles.bankButtonActive : null]}
                       onPress={() => setSelected(item)}
                     >
@@ -311,6 +316,13 @@ export default function OpenFinanceScreen() {
               ) : null}
 
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel={
+                  paymentInitiationEnabled
+                    ? 'Autorizar no meu banco'
+                    : 'Movimentação bloqueada no piloto'
+                }
+                accessibilityState={{ disabled: startDisabled }}
                 disabled={startDisabled}
                 onPress={startDeposit}
                 style={[styles.primaryButton, startDisabled ? styles.disabled : null]}
@@ -329,6 +341,9 @@ export default function OpenFinanceScreen() {
                   Este depósito fica vinculado à sua conta Nexa mesmo se o app for fechado durante a autorização bancária.
                 </Text>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Atualizar status do depósito"
+                  accessibilityState={{ disabled: loading, busy: loading }}
                   disabled={loading}
                   onPress={() => void refreshDepositStatus()}
                   style={styles.secondaryButton}
@@ -355,9 +370,9 @@ const styles = StyleSheet.create({
   content: { padding: 18, paddingBottom: 48 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 },
   backButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#0b1220',
@@ -410,6 +425,8 @@ const styles = StyleSheet.create({
   bankList: { gap: 8, marginTop: 12, maxHeight: 320 },
   bankButton: {
     borderRadius: 14,
+    minHeight: 48,
+    justifyContent: 'center',
     paddingVertical: 12,
     paddingHorizontal: 13,
     backgroundColor: '#07101e',

@@ -83,18 +83,18 @@ export default function NexaPjWalletScreen(){
     <Text style={styles.amount}>{wallet?.balanceStatus==='confirmed'?roundAmount(wallet.balanceUsdc)+' USDC':'Saldo temporariamente indisponível'}</Text>
     <Text style={styles.label}>Endereço verificado da empresa</Text>
     <Text selectable style={styles.address}>{wallet?.address}</Text>
-    <Pressable style={styles.button} onPress={()=>void Clipboard.setStringAsync(wallet?.address||'')}><Text style={styles.buttonText}>Copiar endereço para receber USDC</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel="Copiar endereço para receber USDC" style={styles.button} onPress={()=>void Clipboard.setStringAsync(wallet?.address||'')}><Text style={styles.buttonText}>Copiar endereço para receber USDC</Text></Pressable>
     <Text style={styles.muted}>Somente USDC nativo na rede Polygon (137). Confirme o endereço e a rede antes de receber. O app não transforma saldo PF em saldo PJ.</Text>
    </View>:<View>
     <Text style={styles.muted}>Sua empresa precisa estar aprovada e ter uma carteira externa empresarial vinculada por assinatura, separada da sua carteira Privy PF.</Text>
-    <Pressable style={styles.button} onPress={()=>void Linking.openURL('https://trynexa.com.br/merchant')}><Text style={styles.buttonText}>Abrir cadastro e conexão PJ</Text></Pressable>
+    <Pressable accessibilityRole="link" accessibilityLabel="Abrir cadastro e conexão PJ" style={styles.button} onPress={()=>void Linking.openURL('https://trynexa.com.br/merchant')}><Text style={styles.buttonText}>Abrir cadastro e conexão PJ</Text></Pressable>
    </View>}
-   <Pressable style={styles.secondary} onPress={()=>void refresh()} disabled={busy}><Text style={styles.secondaryText}>Atualizar carteira PJ</Text></Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel="Atualizar carteira PJ" accessibilityState={{disabled:busy,busy}} style={styles.secondary} onPress={()=>void refresh()} disabled={busy}><Text style={styles.secondaryText}>Atualizar carteira PJ</Text></Pressable>
   </View>
   {verified?<View style={styles.card}>
    <Text style={styles.section}>Atividade USDC recente</Text>
    <Text style={styles.muted}>Movimentações on-chain da janela recente consultada. Não substitui o extrato contábil empresarial.</Text>
-   {activity?.transactions?.length?activity.transactions.map((tx,i)=><Pressable key={tx.txHash+':'+i} style={styles.transaction} onPress={()=>void Linking.openURL('https://polygonscan.com/tx/'+encodeURIComponent(tx.txHash))}>
+   {activity?.transactions?.length?activity.transactions.map((tx,i)=><Pressable key={tx.txHash+':'+i} accessibilityRole="link" accessibilityLabel={`Ver transação de ${tx.amountUsdc} USDC na PolygonScan`} style={styles.transaction} onPress={()=>void Linking.openURL('https://polygonscan.com/tx/'+encodeURIComponent(tx.txHash))}>
     <Text style={styles.transactionText}>{tx.direction==='in'?'Recebido':tx.direction==='out'?'Enviado':'Própria'} · {tx.amountUsdc} USDC</Text>
     <Text style={styles.muted}>Bloco {tx.blockNumber} · Ver na PolygonScan</Text>
    </Pressable>):<Text style={styles.muted}>Sem movimentações recentes disponíveis nessa janela.</Text>}
@@ -102,9 +102,9 @@ export default function NexaPjWalletScreen(){
   {verified?<View style={styles.card}>
    <Text style={styles.section}>Conferir transferência</Text>
    <Text style={styles.warning}>Prévia somente. Nenhuma transferência, assinatura ou Pix será executado.</Text>
-   <TextInput style={styles.input} placeholder="Endereço 0x de destino" placeholderTextColor="#7A90A6" value={destination} onChangeText={setDestination} autoCapitalize="none"/>
-   <TextInput style={styles.input} placeholder="Valor USDC, ex.: 2,5" placeholderTextColor="#7A90A6" value={amount} onChangeText={setAmount} keyboardType="decimal-pad"/>
-   <Pressable style={styles.button} onPress={()=>void previewSend()} disabled={busy}><Text style={styles.buttonText}>Conferir saldo e destino</Text></Pressable>
+   <TextInput accessibilityLabel="Endereço 0x de destino" style={styles.input} placeholder="Endereço 0x de destino" placeholderTextColor="#7A90A6" value={destination} onChangeText={setDestination} autoCapitalize="none"/>
+   <TextInput accessibilityLabel="Valor em USDC" style={styles.input} placeholder="Valor USDC, ex.: 2,5" placeholderTextColor="#7A90A6" value={amount} onChangeText={setAmount} keyboardType="decimal-pad"/>
+   <Pressable accessibilityRole="button" accessibilityLabel="Conferir saldo e destino" accessibilityState={{disabled:busy,busy}} style={styles.button} onPress={()=>void previewSend()} disabled={busy}><Text style={styles.buttonText}>Conferir saldo e destino</Text></Pressable>
    {preview?<Text style={styles.muted}>Destino: {preview.to}{'\n'}Valor: {preview.amountUsdc} USDC{'\n'}Saldo: {preview.availableUsdc} USDC{'\n'}Gas: {preview.gasBalance} POL{'\n'}Saldo suficiente: {preview.sufficientUsdc?'Sim':'Não'}{'\n'}Operação indisponível até ativação financeira empresarial.</Text>:null}
   </View>:null}
   <Text style={styles.footer}>Aprovação PJ e comprovação de endereço não autorizam saques ou compras. Sem acesso à carteira PF.</Text>
@@ -122,11 +122,11 @@ const styles=StyleSheet.create({
  address:{color:'#31D7FF',fontSize:12,lineHeight:19},
  muted:{color:'#9BAEC4',fontSize:12,lineHeight:19},
  warning:{color:'#F8CA7C',fontSize:13,lineHeight:20},
- button:{backgroundColor:'#2675C4',borderRadius:13,padding:15,alignItems:'center'},
+ button:{backgroundColor:'#2675C4',borderRadius:13,padding:15,alignItems:'center',minHeight:48,justifyContent:'center'},
  buttonText:{color:'#FFFFFF',fontWeight:'800',fontSize:13,textAlign:'center'},
- secondary:{padding:12,borderWidth:1,borderColor:'#30536C',borderRadius:13,alignItems:'center'},
+ secondary:{padding:12,borderWidth:1,borderColor:'#30536C',borderRadius:13,alignItems:'center',minHeight:48,justifyContent:'center'},
  secondaryText:{color:'#B3DDEB',fontWeight:'700'},
- transaction:{borderTopWidth:1,borderColor:'#203B59',paddingVertical:11,gap:4},
+ transaction:{borderTopWidth:1,borderColor:'#203B59',paddingVertical:11,gap:4,minHeight:48,justifyContent:'center'},
  transactionText:{color:'#F4F8FC',fontWeight:'700',fontSize:14},
  input:{backgroundColor:'#071628',borderWidth:1,borderColor:'#30536C',borderRadius:12,color:'#F4F8FC',padding:14},
  footer:{color:'#70879F',fontSize:11,lineHeight:18},

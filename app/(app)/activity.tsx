@@ -273,6 +273,9 @@ export default function ActivityScreen() {
         {FILTERS.map((item) => (
           <Pressable
             key={item.key}
+            accessibilityRole="button"
+            accessibilityLabel={`Filtrar por ${item.label}`}
+            accessibilityState={{ selected: filter === item.key }}
             onPress={() => setFilter(item.key)}
             style={[
               styles.filterChip,
