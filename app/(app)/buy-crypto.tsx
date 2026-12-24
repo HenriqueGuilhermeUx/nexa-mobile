@@ -860,10 +860,15 @@ export default function BuyCryptoScreen() {
           <Text style={styles.network}>
             {direction === 'sell'
               ? `Você recebe · USDC na Polygon (mínimo ${formatUsdc(quote.to?.minimumAmount)}; spread Nexa de ${Number(quote.nexaSpreadPercent || 0).toLocaleString('pt-BR')}% incluído)`
-              : `Você recebe · ${assetName(asset)}`}
+              : `Você recebe · ${assetName(asset)} na ${asset === 'PAXG' ? 'Ethereum' : 'Polygon'}, na sua carteira (mínimo ${formatAsset(quote.to?.minimumAmount, asset)}; spread Nexa de ${Number(quote.nexaSpreadPercent || 0).toLocaleString('pt-BR')}% incluído)`}
           </Text>
           <View style={styles.quoteDivider} />
-          <Text style={styles.quoteDetail}>Cotação e taxas são confirmadas antes da autorização da sua wallet.</Text>
+          <Text style={styles.quoteDetail}>Cotação e taxas são confirmadas antes da autorização da sua wallet. O spread Nexa é o mesmo na compra e na venda.</Text>
+          <Text style={styles.quoteDetail}>
+            {asset === 'PAXG'
+              ? 'PAXG acompanha o preço do ouro e pode oscilar; há risco de emissor e regras de resgate. Sem promessa de valorização.'
+              : `${networkAsset(asset)} acompanha o preço do ${asset === 'BTC' ? 'Bitcoin' : 'Ether'} e pode cair — inclusive abaixo do que você pagou, já contando o spread de ida e volta. Sem promessa de valorização.`}
+          </Text>
           {quote.validForSeconds ? (
             <Text style={styles.validity}>
               Cotação válida por aproximadamente {quote.validForSeconds}s.
