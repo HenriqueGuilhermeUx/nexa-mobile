@@ -296,7 +296,16 @@ export default function NewOrderScreen() {
 
         {complete && pixStatus?.txHash ? (
           <Card>
-            <Pressable onPress={() => setShowTechnical((value) => !value)}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                showTechnical
+                  ? 'Ocultar detalhes técnicos'
+                  : 'Ver detalhes técnicos'
+              }
+              accessibilityState={{ expanded: showTechnical }}
+              onPress={() => setShowTechnical((value) => !value)}
+            >
               <Text style={styles.technicalToggle}>
                 {showTechnical ? 'Ocultar detalhes técnicos' : 'Ver detalhes técnicos'}
               </Text>
@@ -310,7 +319,11 @@ export default function NewOrderScreen() {
           </Card>
         ) : null}
 
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? (
+          <Text accessibilityLiveRegion="assertive" style={styles.error}>
+            {error}
+          </Text>
+        ) : null}
         {!complete ? (
           <ActionButton
             label="Já paguei · atualizar agora"
@@ -343,6 +356,8 @@ export default function NewOrderScreen() {
       </Card>
 
       <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Quer adicionar todo mês? Configurar recorrência via Open Finance"
         style={styles.recurringCard}
         onPress={() => router.push('/open-finance-recurring' as any)}
       >
@@ -386,7 +401,11 @@ export default function NewOrderScreen() {
         ))}
       </View>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>
+          {error}
+        </Text>
+      ) : null}
 
       {!reviewing ? (
         <ActionButton

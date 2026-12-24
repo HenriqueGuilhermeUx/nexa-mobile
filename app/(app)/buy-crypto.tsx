@@ -437,9 +437,23 @@ function SponsoredConfirmation(props: {
     );
   }
 
+  const preparedQuote = props.prepared?.quote;
   return (
     <Card>
       <Badge tone="warning">CONFIRME NA SUA WALLET</Badge>
+      {preparedQuote ? (
+        <Text style={styles.explain}>
+          {`Sai: ${formatUsdc(preparedQuote.from?.amount)}. Chega: aproximadamente ${formatAsset(preparedQuote.to?.estimatedAmount, props.asset)} na sua carteira${
+            Number(preparedQuote.to?.minimumAmount || 0) > 0
+              ? ` (mínimo ${formatAsset(preparedQuote.to.minimumAmount, props.asset)})`
+              : ''
+          }.${
+            Number(preparedQuote.nexaSpreadPercent || 0) > 0
+              ? ` Spread Nexa de ${Number(preparedQuote.nexaSpreadPercent).toLocaleString('pt-BR')}% já incluído na cotação.`
+              : ''
+          }`}
+        </Text>
+      ) : null}
       <Text style={styles.explain}>
         Ao confirmar, sua própria carteira autoriza a operação. A Nexa não recebe
         sua chave privada e cuida da infraestrutura necessária.
@@ -775,6 +789,13 @@ export default function BuyCryptoScreen() {
           ).map((item) => (
             <Pressable
               key={item.value}
+              accessibilityRole="button"
+              accessibilityLabel={
+                item.value === 'buy'
+                  ? 'Comprar com USDC'
+                  : 'Vender de volta para USDC'
+              }
+              accessibilityState={{ selected: direction === item.value }}
               onPress={() => {
                 setDirection(item.value);
                 setQuote(null);
@@ -804,6 +825,9 @@ export default function BuyCryptoScreen() {
           {ASSET_OPTIONS.map((item) => (
             <Pressable
               key={item.value}
+              accessibilityRole="button"
+              accessibilityLabel={`Ativo ${item.label}: ${assetName(item.value)}`}
+              accessibilityState={{ selected: asset === item.value }}
               onPress={() => {
                 setAsset(item.value);
                 setQuote(null);
@@ -863,7 +887,27 @@ export default function BuyCryptoScreen() {
               : `Você recebe · ${assetName(asset)}`}
           </Text>
           <View style={styles.quoteDivider} />
-          <Text style={styles.quoteDetail}>Cotação e taxas são confirmadas antes da autorização da sua wallet.</Text>
+          <Text style={styles.quoteDetail}>
+            {Number(quote.nexaSpreadPercent || 0) > 0
+              ? `Custa: spread Nexa de ${Number(quote.nexaSpreadPercent).toLocaleString('pt-BR')}% já incluído nesta cotação — o valor que chega acima já é líquido desse custo.`
+              : 'Custa: o custo da conversão aparece na revisão, antes da autorização da sua wallet. Sem esse número na tela, nada é autorizado.'}
+          </Text>
+          {Number(quote.to?.minimumAmount || 0) > 0 ? (
+            <Text style={styles.quoteDetail}>
+              Mínimo que chega nesta cotação:{' '}
+              {direction === 'sell'
+                ? formatUsdc(quote.to.minimumAmount)
+                : formatAsset(quote.to.minimumAmount, asset)}
+              . Se a rede não entregar pelo menos isso, a conversão não
+              conclui nesses termos.
+            </Text>
+          ) : null}
+          <Text style={styles.quoteDetail}>
+            Chega na sua própria carteira
+            {direction === 'sell' ? ' (USDC na Polygon)' : ''}. Quando: depois
+            da confirmação na rede; acompanhe nesta tela e não repita a
+            operação enquanto ela estiver confirmando.
+          </Text>
           {quote.validForSeconds ? (
             <Text style={styles.validity}>
               Cotação válida por aproximadamente {quote.validForSeconds}s.
@@ -940,7 +984,11 @@ export default function BuyCryptoScreen() {
         </Card>
       ) : null}
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>
+          {error}
+        </Text>
+      ) : null}
       <ActionButton label="Voltar" variant="secondary" onPress={() => router.back()} />
     </Screen>
   );
