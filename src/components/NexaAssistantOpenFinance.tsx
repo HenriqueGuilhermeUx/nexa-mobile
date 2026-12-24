@@ -305,6 +305,9 @@ export default function NexaAssistantOpenFinance({ token, firstName }: Props) {
           </Text>
         </View>
         <TouchableOpacity
+          accessibilityRole="switch"
+          accessibilityLabel="Respostas em voz"
+          accessibilityState={{ checked: autoSpeak }}
           style={[styles.voiceToggle, autoSpeak && styles.voiceToggleActive]}
           onPress={() => {
             setAutoSpeak((value) => !value);
@@ -339,6 +342,8 @@ export default function NexaAssistantOpenFinance({ token, firstName }: Props) {
                 {attention.map((item) => (
                   <TouchableOpacity
                     key={item.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${item.title}. ${item.summary}`}
                     style={styles.attentionCard}
                     onPress={() => void openAttentionItem(item)}
                   >
@@ -361,9 +366,11 @@ export default function NexaAssistantOpenFinance({ token, firstName }: Props) {
             ) : null}
 
             <Text style={styles.sectionLabel}>EXPERIMENTE</Text>
-            {STARTERS.map((starter) => (
-              <TouchableOpacity
+            {STARTERS.map((starter) => (              <TouchableOpacity
                 key={starter.text}
+                accessibilityRole="button"
+                accessibilityLabel={starter.text}
+                accessibilityState={{ disabled: loading || !enabled }}
                 style={styles.starter}
                 onPress={() => void send(starter.text)}
                 disabled={loading || !enabled}
@@ -388,7 +395,7 @@ export default function NexaAssistantOpenFinance({ token, firstName }: Props) {
                 {item.content}
               </Text>
               {item.role === 'assistant' ? (
-                <TouchableOpacity onPress={() => void speak(item.content)}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ouvir esta resposta" hitSlop={12} style={styles.listenAgainTarget} onPress={() => void speak(item.content)}>
                   <Text style={styles.listenAgain}>🔊 Ouvir</Text>
                 </TouchableOpacity>
               ) : null}
@@ -412,6 +419,9 @@ export default function NexaAssistantOpenFinance({ token, firstName }: Props) {
         ]}
       >
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={listening ? 'Parar de ouvir' : 'Falar por voz'}
+          accessibilityState={{ disabled: !enabled || loading, busy: listening }}
           style={[styles.mic, listening && styles.micListening]}
           onPress={startVoice}
           disabled={!enabled || loading}
@@ -422,6 +432,7 @@ export default function NexaAssistantOpenFinance({ token, firstName }: Props) {
           style={styles.input}
           value={input}
           onChangeText={setInput}
+          accessibilityLabel="Mensagem para o assistente"
           placeholder={listening ? 'Estou ouvindo…' : 'Pergunte qualquer coisa…'}
           placeholderTextColor="#64748b"
           multiline
@@ -429,6 +440,9 @@ export default function NexaAssistantOpenFinance({ token, firstName }: Props) {
           maxLength={12000}
         />
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Enviar mensagem"
+          accessibilityState={{ disabled: !enabled || loading || !input.trim(), busy: loading }}
           style={[
             styles.send,
             (!enabled || loading || !input.trim()) && styles.disabled,
@@ -510,6 +524,7 @@ const styles = StyleSheet.create({
   },
   starterIcon: { fontSize: 17, width: 25, textAlign: 'center' },
   starterText: { flex: 1, color: '#cbd5e1', fontSize: 13 },
+  listenAgainTarget: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
   attentionCard: {
     flexDirection: 'row',
     alignItems: 'center',

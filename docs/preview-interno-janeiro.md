@@ -1,0 +1,87 @@
+# Preview interno — prontidão de janeiro (sem OTA)
+
+Roteiro de instalação e checklist de validação do app Nexa antes do
+go-live. **Nada aqui dispara OTA, build público ou gasto**: o build é
+interno, disparado manualmente pelo Henrique quando decidir, e nenhuma
+operação financeira é ativada por este preview.
+
+## Travas que continuam valendo
+
+- Sem OTA: não rodar `eas update` em nenhum canal (inclusive
+  `primeiros-nexa-preview` e `production`) até o fluxo fechar.
+- Depósitos/cadastros fechados, lista de espera; nenhuma operação
+  financeira ativada pelo preview.
+- Preço na cara (3,99% padrão / 2,99% Premium, mínimo R$ 150 PF),
+  rotulagem honesta WBTC/WETH (tokenizado, não nativo), sem promessa de
+  rendimento nem de Pix na hora.
+
+## Perfil de build (já existe no eas.json)
+
+Perfil `preview`: distribuição interna, API de staging
+(`nexa-backend-wallet-v15-staging`), `EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED=false`,
+Android em APK. Não criar perfil novo nem apontar para produção.
+
+## Instalação (passo do Henrique, quando decidir)
+
+1. No computador, na raiz do `nexa-mobile` atualizado:
+   `eas build --profile preview --platform android`
+   (build interno; consome cota do plano EAS — por isso é decisão dele).
+2. Ao terminar, o EAS mostra link/QR do APK. Abrir no Android de teste
+   e instalar (permitir instalação pelo navegador, se o aparelho pedir).
+3. iOS: exige aparelho registrado (UDID) na conta Apple e build
+   `--platform ios` no mesmo perfil; sem registro, não instala.
+4. Conferir no app que o ambiente é o de preview/staging antes de
+   qualquer login de teste. Conta de teste apenas; nada de cliente real.
+
+Alternativa sem build: `npx expo start --dev-client` com um dev client
+já instalado no aparelho de teste, na mesma rede — serve para conferir
+telas, mas não valida o pacote final.
+
+## Checklist de validação
+
+### Dois bolsos (home)
+- [ ] Home mostra "Conta em reais" e "Cofre em dólar digital" com
+      saldos/estados honestos (zerado, carregando, erro).
+- [ ] Copy de conversão entre bolsos mostra 3,99% (Premium: 2,99%) e
+      mínimo de R$ 150, sem prometer rendimento/Pix na hora.
+- [ ] Ações Adicionar/Converter/Enviar/Sacar levam às telas certas e
+      nenhuma executa operação financeira no preview.
+
+### Preço na cara
+- [ ] Converter: taxa, total, mínimo recebido, destino e prazo antes do
+      botão de confirmar; revisão final repete o preço.
+- [ ] Sacar: taxa, validade da cotação, chave Pix verificada e prazo
+      antes de autorizar; "confirmação não é liquidação".
+- [ ] Mínimo de saque exibido bate com o backend (se divergir, parar e
+      registrar — não ajustar copy no chute).
+
+### BTC/ETH (tokenizado)
+- [ ] Rótulos WBTC/WETH em toda a tela, com aviso de que é tokenizado,
+      não o ativo nativo; nenhum "BTC"/"ETH" solto como se fosse nativo.
+- [ ] Preço completo, risco e pausa fail-closed quando a cotação não
+      está disponível (sem botão de compra ativo sem preço válido).
+
+### Premium real na tela
+- [ ] Conta Premium de teste: selo "PREMIUM ATIVO", taxa 2,99% e data
+      de validade quando o backend informa.
+- [ ] Conta padrão: "PLANO PADRÃO", taxa atual 3,99%.
+- [ ] Sem sessão / backend fora: "NÃO CONFIRMADO" ou "SEM SESSÃO",
+      sem afirmar Premium nem prometer 2,99%.
+- [ ] Nenhum botão desta tela cobra ou movimenta o cofre.
+
+### Estados e acessibilidade
+- [ ] Lista de espera e telas fechadas dizem que está fechado, sem
+      prometer data.
+- [ ] TalkBack/VoiceOver: botões da home, navegação inferior (abas com
+      estado selecionado), menu do perfil, assistente (voz/mic/enviar)
+      e filtros anunciam nome e estado.
+- [ ] Alvos tocáveis principais com pelo menos 44px (voltar, ações
+      rápidas, "Ver todos"/"Ver histórico", bancos, chips).
+- [ ] Erros e avisos são anunciados (live region) e dá para fechar o
+      aviso tocando nele.
+
+## Registro
+
+Anotar aparelho, versão/build, conta de teste usada e cada item que
+falhar (print + tela). Falha em preço, rótulo WBTC/WETH ou estado
+Premium = bloquear o avanço e corrigir antes de qualquer OTA.

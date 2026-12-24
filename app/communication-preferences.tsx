@@ -76,6 +76,7 @@ export default function CommunicationPreferencesScreen() {
       <View style={styles.card}>
         {CHANNELS.map(([channel,label])=>(
           <Pressable key={channel} accessibilityRole="checkbox"
+            accessibilityLabel={`Receber comunicações por ${label}`}
             accessibilityState={{checked:selected[channel]}}
             disabled={loading||saving}
             onPress={()=>setSelected(prev=>({...prev,[channel]:!prev[channel]}))}

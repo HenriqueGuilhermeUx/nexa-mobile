@@ -172,6 +172,9 @@ export default function OnboardingPixScreen() {
             return (
               <TouchableOpacity
                 key={option.type}
+                accessibilityRole="radio"
+                accessibilityLabel={`${option.title}: ${option.value}${option.recommended ? '. Recomendado' : ''}`}
+                accessibilityState={{ selected: active, checked: active }}
                 activeOpacity={0.84}
                 onPress={() => setSelected(option.type)}
                 style={[

@@ -146,6 +146,9 @@ function PrimaryButton({ title, onPress, disabled, secondary }: any) {
   const premiumTheme = React.useContext(PremiumThemeContext);
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: Boolean(disabled) }}
       onPress={onPress}
       disabled={disabled}
       activeOpacity={0.84}
@@ -280,7 +283,13 @@ function QuickAction({
   primary?: boolean;
 }) {
   return (
-    <TouchableOpacity activeOpacity={0.82} onPress={onPress} style={styles.quickAction}>
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      activeOpacity={0.82}
+      onPress={onPress}
+      style={styles.quickAction}
+    >
       <View style={[styles.quickActionIcon, primary ? styles.quickActionIconPrimary : null]}>
         <NexaIcon name={icon} color={primary ? '#06111F' : '#31D7FF'} size={22} />
       </View>
@@ -294,6 +303,8 @@ function MenuTile({ icon, title, subtitle, onPress, accent, premium }: any) {
   const premiumTheme = globalPremium || premium;
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
       activeOpacity={0.84}
       onPress={onPress}
       style={[
@@ -334,6 +345,9 @@ function BottomNav({ page, onNavigate }: any) {
         return (
           <TouchableOpacity
             key={target}
+            accessibilityRole="tab"
+            accessibilityLabel={label}
+            accessibilityState={{ selected: active }}
             style={styles.bottomItem}
             onPress={() => onNavigate(target)}
             activeOpacity={0.8}
@@ -1283,6 +1297,8 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
 
         {config.assistantEnabled ? (
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Abrir o Assistente Nexa"
             style={styles.assistantHomeCard}
             activeOpacity={0.84}
             onPress={() => router.push('/assistant' as any)}
@@ -1308,7 +1324,13 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
             <Text style={styles.sectionKicker}>MINHA WALLET</Text>
             <Text style={styles.sectionTitle}>Meus ativos</Text>
           </View>
-          <TouchableOpacity onPress={() => setPage('assets')}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Ver todos os ativos"
+            hitSlop={12}
+            style={styles.inlineActionTarget}
+            onPress={() => setPage('assets')}
+          >
             <Text style={styles.inlineAction}>Ver todos</Text>
           </TouchableOpacity>
         </View>
@@ -1317,6 +1339,8 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           {portfolioPositions.map((item) => (
             <TouchableOpacity
               key={item.symbol}
+              accessibilityRole="button"
+              accessibilityLabel={`Abrir ${item.name} (${item.symbol}), saldo ${amount(item.amount, item.symbol === 'USDC' ? 2 : 6)} ${item.symbol}`}
               style={styles.assetListRow}
               activeOpacity={0.82}
               onPress={() => {
@@ -1351,7 +1375,13 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
             <Text style={styles.sectionKicker}>ATIVIDADE</Text>
             <Text style={styles.sectionTitle}>Movimentações recentes</Text>
           </View>
-          <TouchableOpacity onPress={() => setPage('history')}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Ver histórico de movimentações"
+            hitSlop={12}
+            style={styles.inlineActionTarget}
+            onPress={() => setPage('history')}
+          >
             <Text style={styles.inlineAction}>Ver histórico</Text>
           </TouchableOpacity>
         </View>
@@ -1470,6 +1500,13 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           {portfolioPositions.map((item) => (
             <TouchableOpacity
               key={item.symbol}
+              accessibilityRole="button"
+              accessibilityLabel={
+                item.symbol === 'USDC'
+                  ? `${item.name} (${item.symbol}), saldo ${amount(item.amount, 8)} ${item.symbol}`
+                  : `Converter para ${item.name} (${item.symbol}), saldo ${amount(item.amount, 8)} ${item.symbol}`
+              }
+              accessibilityState={{ disabled: item.symbol === 'USDC' }}
               style={styles.assetListRow}
               onPress={() => {
                 if (item.symbol === 'USDC') return;
@@ -1530,6 +1567,12 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           {portfolioPositions.map((item) => (
             <TouchableOpacity
               key={item.symbol}
+              accessibilityRole="button"
+              accessibilityLabel={
+                item.symbol === 'USDC'
+                  ? `Abrir carteira ${item.name} (${item.symbol}), saldo ${amount(item.amount, 8)}`
+                  : `Converter para ${item.name} (${item.symbol}), saldo ${amount(item.amount, 8)}`
+              }
               style={styles.assetMini}
               onPress={() => {
                 if (item.symbol === 'USDC') {
@@ -1582,34 +1625,34 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
         </Text>
 
         <View style={styles.moveGrid}>
-          <TouchableOpacity style={styles.moveCard} onPress={openWalletFirstDeposit} activeOpacity={0.82}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Adicionar. Comece com Pix e receba USDC na sua wallet" style={styles.moveCard} onPress={openWalletFirstDeposit} activeOpacity={0.82}>
             <View style={styles.moveIcon}><NexaIcon name="plus" color="#31D7FF" size={24} /></View>
             <Text style={styles.moveTitle}>Adicionar</Text>
             <Text style={styles.moveText}>Comece com Pix e receba USDC na sua wallet.</Text>
           </TouchableOpacity>
           {config.efiOpenFinanceEnabled ? (
-            <TouchableOpacity style={styles.moveCard} onPress={openUsdcSubscription} activeOpacity={0.82}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Adicionar automaticamente. Programe um valor mensal via Open Finance" style={styles.moveCard} onPress={openUsdcSubscription} activeOpacity={0.82}>
               <View style={styles.moveIcon}><NexaIcon name="receive" color="#31D7FF" size={24} /></View>
               <Text style={styles.moveTitle}>Adicionar automaticamente</Text>
               <Text style={styles.moveText}>Programe um valor mensal via Open Finance.</Text>
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity style={styles.moveCard} onPress={openWalletFirstAssets} activeOpacity={0.82}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Converter. Use USDC para acessar ativos disponíveis na Nexa" style={styles.moveCard} onPress={openWalletFirstAssets} activeOpacity={0.82}>
             <View style={styles.moveIcon}><NexaIcon name="swap" color="#31D7FF" size={24} /></View>
             <Text style={styles.moveTitle}>Converter</Text>
             <Text style={styles.moveText}>Use USDC para acessar ativos disponíveis na Nexa.</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.moveCard} onPress={openWalletFirstSend} activeOpacity={0.82}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Enviar. Envie a partir da sua própria wallet" style={styles.moveCard} onPress={openWalletFirstSend} activeOpacity={0.82}>
             <View style={styles.moveIcon}><NexaIcon name="send" color="#31D7FF" size={24} /></View>
             <Text style={styles.moveTitle}>Enviar</Text>
             <Text style={styles.moveText}>Envie a partir da sua própria wallet.</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.moveCard} onPress={() => setPage('wallet')} activeOpacity={0.82}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Receber. Veja endereço e informações da sua wallet" style={styles.moveCard} onPress={() => setPage('wallet')} activeOpacity={0.82}>
             <View style={styles.moveIcon}><NexaIcon name="receive" color="#31D7FF" size={24} /></View>
             <Text style={styles.moveTitle}>Receber</Text>
             <Text style={styles.moveText}>Veja endereço e informações da sua wallet.</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.moveCard, styles.moveCardWide]} onPress={openWalletFirstWithdraw} activeOpacity={0.82}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Sacar. Solicite o resgate de USDC para o Pix configurado" style={[styles.moveCard, styles.moveCardWide]} onPress={openWalletFirstWithdraw} activeOpacity={0.82}>
             <View style={styles.moveIcon}><NexaIcon name="withdraw" color="#31D7FF" size={24} /></View>
             <Text style={styles.moveTitle}>Sacar</Text>
             <Text style={styles.moveText}>Solicite o resgate de USDC para o Pix configurado.</Text>
@@ -1836,6 +1879,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           <Text style={styles.formLabel}>Valor em reais</Text>
           <TextInput
             style={[styles.input, isPremium ? styles.premiumBorder : null]}
+            accessibilityLabel="Valor em reais para depositar via Pix"
             placeholder="R$ 100,00"
             placeholderTextColor="#64748b"
             value={depositAmountBrl}
@@ -1905,6 +1949,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           <Text style={styles.formLabel}>Valor em USDC</Text>
           <TextInput
             style={[styles.input, isPremium ? styles.premiumBorder : null]}
+            accessibilityLabel="Valor em USDC para sacar via Pix"
             placeholder="USDC"
             placeholderTextColor="#64748b"
             value={withdrawAmountUsdc}
@@ -1927,6 +1972,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
               <Text style={styles.formLabel}>Chave Pix</Text>
               <TextInput
                 style={[styles.input, isPremium ? styles.premiumBorder : null]}
+                accessibilityLabel="Chave Pix de destino"
                 placeholder="CPF, e-mail, telefone ou chave aleatória"
                 placeholderTextColor="#64748b"
                 value={withdrawPixKey}
@@ -2093,28 +2139,28 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
         </Card>
         <Text style={styles.sectionKicker}>CONTA E PREFERÊNCIAS</Text>
         <View style={styles.profileMenu}>
-          <TouchableOpacity style={styles.profileMenuRow} onPress={() => setPage('wallet')}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Minha Wallet. Endereço, receber e autonomia" style={styles.profileMenuRow} onPress={() => setPage('wallet')}>
             <View>
               <Text style={styles.profileMenuTitle}>Minha Wallet</Text>
               <Text style={styles.profileMenuText}>Endereço, receber e autonomia</Text>
             </View>
             <Text style={styles.profileMenuArrow}>›</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.profileMenuRow} onPress={() => router.push('/security')}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Segurança. Biometria e proteção do aparelho" style={styles.profileMenuRow} onPress={() => router.push('/security')}>
             <View>
               <Text style={styles.profileMenuTitle}>Segurança</Text>
               <Text style={styles.profileMenuText}>Biometria e proteção do aparelho</Text>
             </View>
             <Text style={styles.profileMenuArrow}>›</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.profileMenuRow} onPress={() => setPage('nexaId')}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Nexa ID. Sua identidade no ecossistema" style={styles.profileMenuRow} onPress={() => setPage('nexaId')}>
             <View>
               <Text style={styles.profileMenuTitle}>Nexa ID</Text>
               <Text style={styles.profileMenuText}>Sua identidade no ecossistema</Text>
             </View>
             <Text style={styles.profileMenuArrow}>›</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.profileMenuRow} onPress={() => setPage('premium')}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={isPremium ? 'Premium. Plano ativo' : 'Premium. Conhecer benefícios'} style={styles.profileMenuRow} onPress={() => setPage('premium')}>
             <View>
               <Text style={styles.profileMenuTitle}>Premium</Text>
               <Text style={styles.profileMenuText}>{isPremium ? 'Plano ativo' : 'Conhecer benefícios'}</Text>
@@ -2122,7 +2168,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
             <Text style={styles.profileMenuArrow}>›</Text>
           </TouchableOpacity>
           {config.efiOpenFinanceEnabled ? (
-            <TouchableOpacity style={styles.profileMenuRow} onPress={openUsdcSubscription}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Adicionar automaticamente. Open Finance, recorrência mensal" style={styles.profileMenuRow} onPress={openUsdcSubscription}>
               <View>
                 <Text style={styles.profileMenuTitle}>Adicionar automaticamente</Text>
                 <Text style={styles.profileMenuText}>Open Finance · recorrência mensal</Text>
@@ -2130,7 +2176,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
               <Text style={styles.profileMenuArrow}>›</Text>
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity style={styles.profileMenuRow} onPress={openNexaSupport}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajuda. Falar com a equipe Nexa" style={styles.profileMenuRow} onPress={openNexaSupport}>
             <View>
               <Text style={styles.profileMenuTitle}>Ajuda</Text>
               <Text style={styles.profileMenuText}>Falar com a equipe Nexa</Text>
@@ -2138,6 +2184,8 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
             <Text style={styles.profileMenuArrow}>›</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            accessibilityRole="link"
+            accessibilityLabel="Termos e privacidade. Documentos e políticas da Nexa"
             style={[styles.profileMenuRow, styles.profileMenuRowLast]}
             onPress={() => Linking.openURL('https://trynexa.com.br/termos')}
           >
@@ -2153,6 +2201,8 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           <>
             <Text style={styles.sectionKicker}>SOBERANIA DIGITAL</Text>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Como funciona o ecossistema. Um Nexa ID, produtos independentes, você decide o que conectar"
               style={styles.ecosystemAboutButton}
               activeOpacity={0.84}
               onPress={() => setPage('ecosystemProfileIntro')}
@@ -2176,6 +2226,9 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
                   </View>
                   <View style={styles.ecosystemActionRow}>
                     <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={ecosystemBusy === 'docwallet' ? 'Abrindo DocWallet Docs' : 'Abrir DocWallet Docs'}
+                      accessibilityState={{ disabled: Boolean(ecosystemBusy), busy: ecosystemBusy === 'docwallet' }}
                       style={styles.ecosystemOpenButton}
                       onPress={() => void openEcosystemProduct('docwallet')}
                       disabled={Boolean(ecosystemBusy)}
@@ -2186,6 +2239,9 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
                     </TouchableOpacity>
                     {ecosystemDownloadAvailable('docwallet') ? (
                       <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={ecosystemBusy === 'download-docwallet' ? 'Abrindo a loja para baixar DocWallet Docs' : 'Baixar o app DocWallet Docs'}
+                        accessibilityState={{ disabled: Boolean(ecosystemBusy), busy: ecosystemBusy === 'download-docwallet' }}
                         style={styles.ecosystemDownloadButton}
                         onPress={() => void downloadEcosystemProduct('docwallet')}
                         disabled={Boolean(ecosystemBusy)}
@@ -2208,6 +2264,9 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
                   </View>
                   <View style={styles.ecosystemActionRow}>
                     <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel={ecosystemBusy === 'healthwallet' ? 'Abrindo Health Wallet' : 'Abrir Health Wallet'}
+                      accessibilityState={{ disabled: Boolean(ecosystemBusy), busy: ecosystemBusy === 'healthwallet' }}
                       style={styles.ecosystemOpenButton}
                       onPress={() => void openEcosystemProduct('healthwallet')}
                       disabled={Boolean(ecosystemBusy)}
@@ -2218,6 +2277,9 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
                     </TouchableOpacity>
                     {ecosystemDownloadAvailable('healthwallet') ? (
                       <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={ecosystemBusy === 'download-healthwallet' ? 'Abrindo a loja para baixar Health Wallet' : 'Baixar o app Health Wallet'}
+                        accessibilityState={{ disabled: Boolean(ecosystemBusy), busy: ecosystemBusy === 'download-healthwallet' }}
                         style={styles.ecosystemDownloadButton}
                         onPress={() => void downloadEcosystemProduct('healthwallet')}
                         disabled={Boolean(ecosystemBusy)}
@@ -2232,6 +2294,8 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
               ) : null}
               {config.assistantEnabled ? (
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Assistente Nexa. Seu Staff pessoal, dentro da Nexa"
                   style={[styles.profileMenuRow, styles.profileMenuRowLast]}
                   onPress={() => router.push('/assistant' as any)}
                 >
@@ -2263,6 +2327,8 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           <Text style={styles.highlightText}>Fale com a Nexa pelo WhatsApp ou peça ajuda ao seu Assistente.</Text>
           <View style={styles.actionRow}>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Falar com a Nexa pelo WhatsApp"
               style={[
                 styles.staffPrimaryAction,
                 isPremium ? styles.staffPrimaryActionPremium : null,
@@ -2273,6 +2339,8 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
             </TouchableOpacity>
             {config.assistantEnabled ? (
               <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Abrir o Assistente Nexa"
                 style={[
                   styles.staffSecondaryAction,
                   isPremium ? styles.premiumBorder : null,
@@ -2434,7 +2502,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           {isPremium ? <Text style={styles.brandEditionPremium}>PREMIUM</Text> : null}
         </View>
         {message ? (
-          <TouchableOpacity onPress={() => setMessage('')} style={[styles.messageBox, isPremium ? styles.premiumBorder : null]}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Aviso: ${message}. Toque para fechar`} accessibilityLiveRegion="polite" onPress={() => setMessage('')} style={[styles.messageBox, isPremium ? styles.premiumBorder : null]}>
             <Text style={styles.messageText}>{message}</Text>
           </TouchableOpacity>
         ) : null}
@@ -2516,7 +2584,8 @@ const styles: any = {
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 12 },
   sectionKicker: { color: '#70879F', fontSize: 9, fontWeight: '900', letterSpacing: 1.4, marginBottom: 4 },
   sectionTitle: { color: '#F4F8FC', fontSize: 21, fontWeight: '800', marginBottom: 12, marginTop: 2 },
-  inlineAction: { color: '#218BFF', fontSize: 11, fontWeight: '800', marginBottom: 12 },
+  inlineAction: { color: '#218BFF', fontSize: 11, fontWeight: '800' },
+  inlineActionTarget: { minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 8 },
   assetGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, marginBottom: 18 },
   assetMini: {
     width: '48%', backgroundColor: '#0E2138', borderWidth: 1, borderColor: '#203B59',
@@ -2535,7 +2604,7 @@ const styles: any = {
   },
   staffOrbText: { color: '#A9EAF4', fontSize: 22, fontWeight: '900' },
   staffPrimaryAction: {
-    flex: 1, backgroundColor: '#218BFF', borderRadius: 13, paddingVertical: 12,
+    flex: 1, backgroundColor: '#218BFF', borderRadius: 13, paddingVertical: 12, minHeight: 48, justifyContent: 'center',
     paddingHorizontal: 12, alignItems: 'center'
   },
   staffPrimaryActionText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
@@ -2546,7 +2615,7 @@ const styles: any = {
   },
   staffSecondaryAction: {
     flex: 1, backgroundColor: '#132A45', borderWidth: 1, borderColor: '#284B68',
-    borderRadius: 13, paddingVertical: 12, paddingHorizontal: 12, alignItems: 'center'
+    borderRadius: 13, paddingVertical: 12, paddingHorizontal: 12, alignItems: 'center', minHeight: 48, justifyContent: 'center'
   },
   staffSecondaryActionText: { color: '#D5E2EF', fontSize: 12, fontWeight: '800' },
   cryptoCard: { backgroundColor: '#0A192B', borderColor: '#203B59' },
@@ -2573,7 +2642,8 @@ const styles: any = {
   highlightText: { color: '#A9BCD0', lineHeight: 19, fontSize: 13, marginTop: 7 },
   button: {
     backgroundColor: '#218BFF', borderWidth: 1, borderColor: '#31D7FF',
-    borderRadius: 13, paddingVertical: 14, paddingHorizontal: 16, marginTop: 14
+    borderRadius: 13, paddingVertical: 14, paddingHorizontal: 16, marginTop: 14,
+    minHeight: 48, alignItems: 'center', justifyContent: 'center'
   },
   buttonSecondary: { backgroundColor: '#132A45', borderColor: '#284B68' },
   buttonPremium: { backgroundColor: '#315C78', borderColor: '#D5E2EF' },
@@ -2900,7 +2970,7 @@ const styles: any = {
   },
   ecosystemOpenButton: {
     flex: 1,
-    minHeight: 38,
+    minHeight: 44,
     borderRadius: 12,
     backgroundColor: '#31D7FF',
     alignItems: 'center',
@@ -2914,7 +2984,7 @@ const styles: any = {
   },
   ecosystemDownloadButton: {
     flex: 1,
-    minHeight: 38,
+    minHeight: 44,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#31506D',

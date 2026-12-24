@@ -230,6 +230,9 @@ export default function NexaAssistant({ token, firstName }: Props) {
           </Text>
         </View>
         <TouchableOpacity
+          accessibilityRole="switch"
+          accessibilityLabel="Respostas em voz"
+          accessibilityState={{ checked: autoSpeak }}
           style={[styles.voiceMode, autoSpeak && styles.voiceModeActive]}
           onPress={() => {
             setAutoSpeak((current) => !current);
@@ -265,6 +268,9 @@ export default function NexaAssistant({ token, firstName }: Props) {
               {STARTERS.map((starter) => (
                 <TouchableOpacity
                   key={starter.text}
+                  accessibilityRole="button"
+                  accessibilityLabel={starter.text}
+                  accessibilityState={{ disabled: loading || !enabled }}
                   style={styles.starter}
                   onPress={() => send(starter.text)}
                   disabled={loading || !enabled}
@@ -294,6 +300,9 @@ export default function NexaAssistant({ token, firstName }: Props) {
               </Text>
               {item.role === 'assistant' ? (
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Ouvir esta resposta"
+                  hitSlop={12}
                   style={styles.readAgain}
                   onPress={() => speak(item.content)}
                   activeOpacity={0.8}
@@ -321,6 +330,9 @@ export default function NexaAssistant({ token, firstName }: Props) {
         ]}
       >
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={listening ? 'Parar de ouvir' : 'Falar por voz'}
+          accessibilityState={{ disabled: !enabled || loading, busy: listening }}
           style={[styles.mic, listening && styles.micListening]}
           onPress={startVoice}
           disabled={!enabled || loading}
@@ -330,6 +342,7 @@ export default function NexaAssistant({ token, firstName }: Props) {
         </TouchableOpacity>
         <TextInput
           style={styles.input}
+          accessibilityLabel="Mensagem para o assistente"
           placeholder={
             listening
               ? 'Estou ouvindo…'
@@ -345,6 +358,9 @@ export default function NexaAssistant({ token, firstName }: Props) {
           maxLength={12000}
         />
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Enviar mensagem"
+          accessibilityState={{ disabled: !enabled || loading || !input.trim(), busy: loading }}
           style={[styles.send, (!enabled || loading || !input.trim()) && styles.sendDisabled]}
           onPress={() => send()}
           disabled={!enabled || loading || !input.trim()}
@@ -392,6 +408,8 @@ const styles = StyleSheet.create({
   },
   voiceMode: {
     minWidth: 58,
+    minHeight: 48,
+    justifyContent: 'center',
     alignItems: 'center',
     borderRadius: 15,
     borderWidth: 1,
@@ -515,6 +533,9 @@ const styles = StyleSheet.create({
   readAgain: {
     alignSelf: 'flex-start',
     marginTop: 9,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 4,
   },
   readAgainText: {
     color: '#a78bfa',

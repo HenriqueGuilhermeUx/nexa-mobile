@@ -1,21 +1,85 @@
+import { useEffect, useState } from 'react';
 import { router } from 'expo-router';
-import { Text, StyleSheet } from 'react-native';
+import { Text, StyleSheet, View } from 'react-native';
 
 import {
   ActionButton,
+  Badge,
   Card,
   Eyebrow,
   Paragraph,
   Screen,
   Title,
 } from '@/components/ui';
+import { nexaApi } from '@/lib/api';
+import {
+  parsePremiumStatus,
+  premiumStatusCopy,
+  type PremiumStatus,
+} from '@/lib/premiumStatus';
+import { loadNexaSession } from '@/lib/session';
 import { colors, spacing } from '@/theme';
 
+type StatusContext = 'loading' | 'no-session' | 'error' | 'ready';
+
 export default function PremiumInfoScreen() {
+  // Status real da conta via GET /user/me (contrato já usado em Rewards).
+  // Fail-closed: sem confirmação válida do backend, a tela não afirma
+  // Premium ativo nem promete a taxa de 2,99%. Nenhuma cobrança é
+  // disparada por esta tela.
+  const [status, setStatus] = useState<PremiumStatus>({
+    kind: 'unknown',
+    premiumUntil: null,
+    daysRemaining: null,
+  });
+  const [context, setContext] = useState<StatusContext>('loading');
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const session = await loadNexaSession();
+        if (!session) {
+          if (!cancelled) setContext('no-session');
+          return;
+        }
+        const me = await nexaApi.me(session.accessToken);
+        if (cancelled) return;
+        setStatus(parsePremiumStatus(me));
+        setContext('ready');
+      } catch {
+        if (!cancelled) setContext('error');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const copy = premiumStatusCopy(status, context);
+  const badgeTone =
+    context === 'ready' && status.kind === 'active'
+      ? 'success'
+      : context === 'ready' && status.kind === 'expired'
+        ? 'warning'
+        : 'info';
+
   return (
     <Screen>
       <Eyebrow>NEXA PREMIUM</Eyebrow>
       <Title>Premium, sem mudar sua autonomia.</Title>
+
+      <Card style={styles.statusCard}>
+        <View
+          accessible
+          accessibilityLiveRegion="polite"
+          accessibilityLabel={`${copy.badge}. ${copy.title} ${copy.body}`}
+        >
+          <Badge tone={badgeTone}>{copy.badge}</Badge>
+          <Text style={[styles.title, styles.statusTitle]}>{copy.title}</Text>
+          <Text style={styles.text}>{copy.body}</Text>
+        </View>
+      </Card>
       <Paragraph>
         O Premium baixa sua taxa de conversão de 3,99% para 2,99%, nos dois sentidos. Preço na cara, sem clube e sem letra miúda.
       </Paragraph>
@@ -56,6 +120,12 @@ export default function PremiumInfoScreen() {
 }
 
 const styles = StyleSheet.create({
+  statusCard: {
+    borderColor: colors.borderStrong,
+  },
+  statusTitle: {
+    marginTop: spacing.sm,
+  },
   priceCard: {
     backgroundColor: '#15130E',
     borderColor: '#8A6B2D',
