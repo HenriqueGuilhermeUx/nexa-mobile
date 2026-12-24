@@ -39,10 +39,11 @@ const checks = [
   ],
   [
     'converter shows cost, minimum received, destination and timing',
-    buyCrypto.includes('já incluído nesta cotação') &&
-      buyCrypto.includes('Mínimo que chega nesta cotação') &&
-      buyCrypto.includes('Chega na sua própria carteira') &&
-      buyCrypto.includes('depois\n            da confirmação na rede'),
+    buyCrypto.includes('summarizeInvestQuote') &&
+      buyCrypto.includes('summary.lines.cost') &&
+      buyCrypto.includes('summary.lines.minimum') &&
+      buyCrypto.includes('summary.lines.destination') &&
+      buyCrypto.includes('summary.lines.when'),
   ],
   [
     'converter keeps honest wrapped-asset labels',
