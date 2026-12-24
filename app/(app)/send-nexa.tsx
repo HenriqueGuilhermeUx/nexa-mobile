@@ -176,6 +176,8 @@ export default function SendNexaScreen() {
           <Text style={styles.destinationText}>Use @username. A Nexa localiza a wallet correta.</Text>
         </View>
         <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Enviar para wallet externa, endereço 0x e rede compatível"
           style={styles.destinationCard}
           onPress={() =>
             router.push({
@@ -226,6 +228,12 @@ export default function SendNexaScreen() {
           <Text style={styles.label}>Destinatário</Text>
           <Text style={styles.value}>@{prepared.receiver?.username}</Text>
           <Text style={styles.note}>
+            Sai: {formatUsdc(prepared.amountUsdc)} da sua wallet. Chega: o
+            mesmo valor em USDC para @{prepared.receiver?.username} — não há
+            conversão de moeda nesta etapa. Quando: depois da confirmação na
+            rede; acompanhe nesta tela e não repita enquanto confirma.
+          </Text>
+          <Text style={styles.note}>
             A Nexa já confirmou que a conta destinatária está apta a receber. O envio sai da sua própria wallet somente depois da sua autorização.
           </Text>
           <Text style={styles.warning}>
@@ -272,7 +280,11 @@ export default function SendNexaScreen() {
         </Text>
       </Card>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>
+          {error}
+        </Text>
+      ) : null}
       <ActionButton label="Voltar" variant="secondary" onPress={() => router.back()} />
     </Screen>
   );

@@ -28,6 +28,12 @@ import {
   Screen,
   Title,
 } from '@/components/ui';
+import {
+  conversionCostLine,
+  formatPercent,
+  NEXA_PRICING,
+  quoteValidityLine,
+} from '@/lib/nexaPricing';
 import { loadNexaSession } from '@/lib/session';
 import {
   normalizeWalletAddress,
@@ -763,7 +769,11 @@ export default function CashOutScreen() {
       <Eyebrow>SACAR</Eyebrow>
       <Title>Sacar</Title>
       <Paragraph>
-        Converta seu USDC para reais e receba no Pix já verificado. Você vê a estimativa antes de autorizar.
+        Converta seu USDC do Cofre em dólar digital para reais na sua Conta em
+        reais e receba no Pix já verificado. Taxa de conversão de{' '}
+        {formatPercent(NEXA_PRICING.standardPercent)} no padrão (Premium:{' '}
+        {formatPercent(NEXA_PRICING.premiumPercent)}). Você vê quanto sai,
+        quanto custa, a validade da cotação e quanto chega antes de autorizar.
       </Paragraph>
 
       <Card>
@@ -801,10 +811,22 @@ export default function CashOutScreen() {
             {formatBrl(quote.estimatedPayoutBrl)}
           </Text>
           <Text style={styles.rate}>
-            {formatUsdc(quote.amountUsdc)} · referência R$ {formatRate(quote.nexaRateBrl)}
+            Sai: {formatUsdc(quote.amountUsdc)} do seu Cofre em dólar digital
+            · referência R$ {formatRate(quote.nexaRateBrl)} por USDC
+          </Text>
+          <Text style={styles.validity}>{conversionCostLine()}</Text>
+          <Text style={styles.validity}>
+            {quoteValidityLine({
+              expiresAt: quote.expiresAt,
+              validForSeconds: quote.validForSeconds,
+              indicative: quote.indicative,
+            })}
           </Text>
           <Text style={styles.validity}>
-            A estimativa considera as condições apresentadas. O valor final é confirmado durante o processamento antes do Pix.
+            Chega: {formatBrl(quote.estimatedPayoutBrl)} estimados na sua
+            chave Pix verificada. Quando: pagamento em até 1 dia útil depois
+            das confirmações; você acompanha o status nesta tela e em
+            Atividade. Confirmação não é liquidação.
           </Text>
           {phase === 'quoted' ? (
             <ActionButton
@@ -854,10 +876,24 @@ export default function CashOutScreen() {
           <Badge tone="warning">2 DE 2 · REVISÃO FINAL</Badge>
           <Text style={styles.stepTitle}>Confira e confirme</Text>
           <Text style={styles.stepText}>
-            Valor solicitado: {formatUsdc(amountUsdc)}
+            Sai: {formatUsdc(amountUsdc)} do seu Cofre em dólar digital.
           </Text>
+          <Text style={styles.stepText}>{conversionCostLine()}</Text>
+          {quote ? (
+            <Text style={styles.stepText}>
+              Chega: {formatBrl(quote.estimatedPayoutBrl)} estimados
+              (referência R$ {formatRate(quote.nexaRateBrl)} por USDC).{' '}
+              {quoteValidityLine({
+                expiresAt: quote.expiresAt,
+                validForSeconds: quote.validForSeconds,
+                indicative: quote.indicative,
+              })}
+            </Text>
+          ) : null}
           <Text style={styles.stepText}>
             Destino: sua chave Pix {prepared?.beneficiary?.pixKeyType || 'verificada'}.
+            Quando: pagamento em até 1 dia útil depois das confirmações;
+            acompanhe o status nesta tela e em Atividade.
           </Text>
           <Text style={styles.stepText}>
             Depois desta confirmação, a Nexa continua o processamento automaticamente. Não repita a operação enquanto ela estiver em andamento.
@@ -907,9 +943,15 @@ export default function CashOutScreen() {
       ) : null}
 
       {phase !== 'requested' && phase !== 'completed' && statusText ? (
-        <Text style={styles.status}>{statusText}</Text>
+        <Text accessibilityLiveRegion="polite" style={styles.status}>
+          {statusText}
+        </Text>
       ) : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>
+          {error}
+        </Text>
+      ) : null}
 
       <ActionButton
         label="Voltar"

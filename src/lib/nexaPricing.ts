@@ -14,8 +14,8 @@ export const NEXA_PRICING = {
   /** Checkout PJ: cobrança mínima e taxa mínima por cobrança. */
   checkoutMinBrl: 50,
   checkoutMinFeeBrl: 4.99,
-  /** Rewards: número real que o backend cumpre (cliente recebe até 80%). */
-  rewardsClientPercent: 80,
+  // Rewards não tem percentual nesta fonte de preço: sem número verificado
+  // que o backend cumpra, a copy não promete parcela nem rendimento.
 } as const;
 
 export function conversionPercent(isPremium: boolean): number {
@@ -75,4 +75,45 @@ export function priceAnswers(input: {
     'Quando: em até 2 horas em horário comercial, depois da confirmação do Pix. Confirmação não é liquidação — você acompanha cada etapa.',
   ];
   return lines;
+}
+
+/**
+ * Linha de custo quando a tela não sabe o plano do cliente: os dois preços,
+ * sem fingir que um deles já é o dele. O valor em R$ da taxa só entra onde a
+ * base em reais é conhecida (priceAnswers); em cotação de saída a estimativa
+ * já considera as condições apresentadas e o final é confirmado antes do Pix.
+ */
+export function conversionCostLine(): string {
+  return `Custa: taxa de conversão Nexa de ${formatPercent(NEXA_PRICING.standardPercent)} no padrão, ou ${formatPercent(NEXA_PRICING.premiumPercent)} no Premium, já considerada nesta estimativa. O valor final em reais é confirmado durante o processamento, antes do Pix.`;
+}
+
+/**
+ * Validade da cotação a partir do que o backend informou. Sem expiresAt nem
+ * validForSeconds, dizemos que ela pode atualizar — nunca inventamos prazo.
+ */
+export function quoteValidityLine(input: {
+  expiresAt?: string | null;
+  validForSeconds?: number | null;
+  indicative?: boolean | null;
+}): string {
+  const indicative = input.indicative
+    ? 'Cotação indicativa: '
+    : 'Cotação: ';
+  const expiresAt = input.expiresAt ? new Date(input.expiresAt) : null;
+  if (expiresAt && Number.isFinite(expiresAt.getTime())) {
+    const time = expiresAt.toLocaleTimeString('pt-BR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    });
+    return `${indicative}válida até ${time}. Depois disso, gere uma nova estimativa antes de continuar.`;
+  }
+  if (
+    typeof input.validForSeconds === 'number' &&
+    Number.isFinite(input.validForSeconds) &&
+    input.validForSeconds > 0
+  ) {
+    return `${indicative}válida por aproximadamente ${Math.round(input.validForSeconds)}s. Depois disso, gere uma nova estimativa antes de continuar.`;
+  }
+  return `${indicative}sujeita a atualização até a confirmação. Se mudar, o novo valor aparece antes de você autorizar.`;
 }

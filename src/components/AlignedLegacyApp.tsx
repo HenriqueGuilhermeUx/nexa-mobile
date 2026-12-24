@@ -1793,7 +1793,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           <MenuTile
             icon="✦"
             title="Rewards"
-            subtitle="Separar USDC · rendimento variável"
+            subtitle="Separar USDC · condições do produto"
             onPress={() => router.push('/(app)/rewards' as any)}
           />
           <MenuTile icon="⌁" title="Segurança" subtitle="Biometria e proteção" onPress={() => router.push('/security')} />
