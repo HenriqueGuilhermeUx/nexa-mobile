@@ -32,6 +32,7 @@ import {
   Screen,
   Title,
 } from '@/components/ui';
+import { summarizeInvestQuote } from '@/lib/investSwapQuote';
 import { loadNexaSession } from '@/lib/session';
 import {
   ClientSponsorshipCredentials,
@@ -443,15 +444,15 @@ function SponsoredConfirmation(props: {
       <Badge tone="warning">CONFIRME NA SUA WALLET</Badge>
       {preparedQuote ? (
         <Text style={styles.explain}>
-          {`Sai: ${formatUsdc(preparedQuote.from?.amount)}. Chega: aproximadamente ${formatAsset(preparedQuote.to?.estimatedAmount, props.asset)} na sua carteira${
-            Number(preparedQuote.to?.minimumAmount || 0) > 0
-              ? ` (mínimo ${formatAsset(preparedQuote.to.minimumAmount, props.asset)})`
-              : ''
-          }.${
-            Number(preparedQuote.nexaSpreadPercent || 0) > 0
-              ? ` Spread Nexa de ${Number(preparedQuote.nexaSpreadPercent).toLocaleString('pt-BR')}% já incluído na cotação.`
-              : ''
-          }`}
+          {(() => {
+            const summary = summarizeInvestQuote({
+              quote: preparedQuote,
+              direction: 'buy',
+              asset: networkAsset(props.asset),
+              assetDisplayName: assetName(props.asset),
+            });
+            return [summary.lines.out, summary.lines.cost, summary.lines.arrives, summary.lines.minimum, summary.lines.destination, summary.lines.when, summary.lines.risk].join(' ');
+          })()}
         </Text>
       ) : null}
       <Text style={styles.explain}>
@@ -483,6 +484,14 @@ function SellConfirmation(props: {
 }) {
   const { wallets } = useEmbeddedEthereumWallet();
   const [isLoading, setIsLoading] = useState(false);
+  const expectedWallet = String(
+    props.prepared?.wallet || props.prepared?.swapTransaction?.from || '',
+  ).toLowerCase();
+  const wallet = wallets?.find(
+    (candidate) =>
+      !expectedWallet ||
+      String(candidate.address || '').toLowerCase() === expectedWallet,
+  );
 
   async function waitReceipt(provider: any, hash: string) {
     for (let attempt = 0; attempt < 40; attempt += 1) {
@@ -503,7 +512,6 @@ function SellConfirmation(props: {
   async function execute() {
     setIsLoading(true);
     try {
-      const wallet = wallets?.[0];
       const provider = await wallet?.getProvider?.();
       if (!provider) {
         throw new Error('Sua carteira não está pronta para autorizar esta operação.');
@@ -569,12 +577,25 @@ function SellConfirmation(props: {
     <Card>
       <Text style={styles.label}>Revisar venda</Text>
       <Text style={styles.explain}>
-        {`Você vende ${formatAsset(props.prepared?.quote?.from?.amount, props.asset)} e recebe aproximadamente ${formatUsdc(props.prepared?.quote?.to?.estimatedAmount)} na Polygon. Spread Nexa de ${Number(props.prepared?.quote?.nexaSpreadPercent || 0).toLocaleString('pt-BR')}% já incluído na cotação. A assinatura é feita na sua carteira; a Nexa não assina por você.`}
+        {(() => {
+          const summary = summarizeInvestQuote({
+            quote: props.prepared?.quote,
+            direction: 'sell',
+            asset: networkAsset(props.asset),
+            assetDisplayName: assetName(props.asset),
+          });
+          return [summary.lines.out, summary.lines.cost, summary.lines.arrives, summary.lines.minimum, summary.lines.destination, summary.lines.when, summary.lines.risk].join(' ');
+        })()}
       </Text>
+      {!wallet ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>
+          A carteira vinculada a esta venda não está carregada neste aparelho. Reconecte a mesma carteira antes de assinar; a Nexa não trocará seu vínculo.
+        </Text>
+      ) : null}
       <Text style={styles.goldNote}>
         {INVEST_SELL_LABELS[networkAsset(props.asset)].disclosure}
       </Text>
-      <ActionButton label="Confirmar venda" onPress={execute} loading={isLoading} />
+      <ActionButton label="Confirmar venda" onPress={execute} loading={isLoading} disabled={!wallet} />
     </Card>
   );
 }
@@ -741,12 +762,15 @@ export default function BuyCryptoScreen() {
     try {
       const session = await loadNexaSession();
       if (!session) throw new Error('Sua sessão Nexa expirou.');
-      const result = await confirmOnBackend(
-        session.accessToken,
-        prepared.intentToken,
-        txHash,
-        asset,
-      );
+      const result =
+        direction === 'sell'
+          ? await confirmInvestSell(session.accessToken, prepared.intentToken, txHash)
+          : await confirmOnBackend(
+              session.accessToken,
+              prepared.intentToken,
+              txHash,
+              asset,
+            );
       setConfirmation(result);
       if (result?.completed !== true) {
         setError(
@@ -856,7 +880,7 @@ export default function BuyCryptoScreen() {
             resetExecution();
           }}
           keyboardType="decimal-pad"
-          placeholder={direction === 'sell' ? 'Ex.: 0,001' : 'Ex.: 0,50'}
+          placeholder={direction === 'sell' ? 'Ex.: 0,001' : 'Informe em USDC'}
         />
         <ActionButton
           label="Ver cotação"
@@ -881,49 +905,39 @@ export default function BuyCryptoScreen() {
               ? formatUsdc(quote.to?.estimatedAmount)
               : formatAsset(quote.to?.estimatedAmount, asset)}
           </Text>
-          <Text style={styles.network}>
-            {direction === 'sell'
-              ? `Você recebe · USDC na Polygon (mínimo ${formatUsdc(quote.to?.minimumAmount)}; spread Nexa de ${Number(quote.nexaSpreadPercent || 0).toLocaleString('pt-BR')}% incluído)`
-              : `Você recebe · ${assetName(asset)}`}
-          </Text>
-          <View style={styles.quoteDivider} />
-          <Text style={styles.quoteDetail}>
-            {Number(quote.nexaSpreadPercent || 0) > 0
-              ? `Custa: spread Nexa de ${Number(quote.nexaSpreadPercent).toLocaleString('pt-BR')}% já incluído nesta cotação — o valor que chega acima já é líquido desse custo.`
-              : 'Custa: o custo da conversão aparece na revisão, antes da autorização da sua wallet. Sem esse número na tela, nada é autorizado.'}
-          </Text>
-          {Number(quote.to?.minimumAmount || 0) > 0 ? (
-            <Text style={styles.quoteDetail}>
-              Mínimo que chega nesta cotação:{' '}
-              {direction === 'sell'
-                ? formatUsdc(quote.to.minimumAmount)
-                : formatAsset(quote.to.minimumAmount, asset)}
-              . Se a rede não entregar pelo menos isso, a conversão não
-              conclui nesses termos.
-            </Text>
-          ) : null}
-          <Text style={styles.quoteDetail}>
-            Chega na sua própria carteira
-            {direction === 'sell' ? ' (USDC na Polygon)' : ''}. Quando: depois
-            da confirmação na rede; acompanhe nesta tela e não repita a
-            operação enquanto ela estiver confirmando.
-          </Text>
-          {quote.validForSeconds ? (
-            <Text style={styles.validity}>
-              Cotação válida por aproximadamente {quote.validForSeconds}s.
-            </Text>
-          ) : (
-            <Text style={styles.validity}>
-              Cotação sujeita à atualização até a confirmação da conversão.
-            </Text>
-          )}
-          {!prepared && !txHash ? (
-            <ActionButton
-              label={direction === 'sell' ? 'Revisar venda' : 'Revisar conversão'}
-              onPress={preparePurchase}
-              loading={working}
-            />
-          ) : null}
+          {(() => {
+            const summary = summarizeInvestQuote({
+              quote,
+              direction,
+              asset: networkAsset(asset),
+              assetDisplayName: assetName(asset),
+            });
+            return (
+              <View accessibilityLiveRegion="polite">
+                <Text style={styles.network}>{summary.lines.destination}</Text>
+                <View style={styles.quoteDivider} />
+                <Text style={styles.quoteDetail}>{summary.lines.out}</Text>
+                <Text style={styles.quoteDetail}>{summary.lines.cost}</Text>
+                <Text style={styles.quoteDetail}>{summary.lines.arrives}</Text>
+                <Text style={styles.quoteDetail}>{summary.lines.minimum}</Text>
+                <Text style={styles.quoteDetail}>{summary.lines.when}</Text>
+                <Text style={styles.quoteDetail}>{summary.lines.risk}</Text>
+                <Text style={styles.validity}>{summary.lines.validity}</Text>
+                {summary.pausedReason ? (
+                  <Text accessibilityLiveRegion="assertive" style={styles.error}>
+                    {summary.pausedReason}
+                  </Text>
+                ) : null}
+                {!prepared && !txHash && summary.canReview ? (
+                  <ActionButton
+                    label={direction === 'sell' ? 'Revisar venda' : 'Revisar conversão'}
+                    onPress={preparePurchase}
+                    loading={working}
+                  />
+                ) : null}
+              </View>
+            );
+          })()}
         </Card>
       ) : null}
 
