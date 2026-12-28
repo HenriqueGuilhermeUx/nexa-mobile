@@ -163,7 +163,7 @@ export default function WaitlistScreen() {
         </Text>
       </Pressable>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="assertive" style={styles.error}>{error}</Text> : null}
       <ActionButton label="Entrar na lista de espera" loading={loading} onPress={join} />
       <ActionButton
         label="Já tenho uma conta"

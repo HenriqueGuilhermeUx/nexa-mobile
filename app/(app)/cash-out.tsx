@@ -34,6 +34,7 @@ import {
   NEXA_PRICING,
   quoteValidityLine,
 } from '@/lib/nexaPricing';
+import { config, FINANCIAL_EXECUTION_BLOCKED_MESSAGE } from '@/config';
 import { loadNexaSession } from '@/lib/session';
 import {
   normalizeWalletAddress,
@@ -554,6 +555,10 @@ export default function CashOutScreen() {
   }
 
   async function signSwap() {
+    if (!config.financialExecutionEnabled) {
+      setError(FINANCIAL_EXECUTION_BLOCKED_MESSAGE);
+      return;
+    }
     if (
       !swapPrepared ||
       !swapSponsorship ||
@@ -677,6 +682,10 @@ export default function CashOutScreen() {
   }
 
   async function signAndWithdraw() {
+    if (!config.financialExecutionEnabled) {
+      setError(FINANCIAL_EXECUTION_BLOCKED_MESSAGE);
+      return;
+    }
     if (
       !prepared?.transaction ||
       !transferSponsorship ||

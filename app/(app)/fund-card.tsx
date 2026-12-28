@@ -6,6 +6,7 @@ import { Text } from 'react-native';
 import { polygon } from 'viem/chains';
 
 import { ActionButton, Badge, Brand, Card, Eyebrow, Paragraph, Screen, Title } from '@/components/ui';
+import { config, FINANCIAL_EXECUTION_BLOCKED_MESSAGE } from '@/config';
 import { colors, radius, spacing } from '@/theme';
 
 export default function FundCardScreen() {
@@ -16,6 +17,10 @@ export default function FundCardScreen() {
   const [error, setError] = useState('');
 
   async function startFunding() {
+    if (!config.financialExecutionEnabled) {
+      setError(FINANCIAL_EXECUTION_BLOCKED_MESSAGE);
+      return;
+    }
     setError('');
     setWorking(true);
     try {
@@ -65,6 +70,12 @@ export default function FundCardScreen() {
         <Text style={{ color: colors.muted, lineHeight: 21, marginTop: spacing.sm }}>
           Pix continua separado no fluxo Nexa e não é roteado por esta tela.
         </Text>
+        <Text style={{ color: colors.muted, lineHeight: 21, marginTop: spacing.sm }}>
+          Preço: quem cobra nesta rota é o provedor de cartão, com taxa e
+          cotação próprias — o custo final aparece na tela do provedor antes
+          de você confirmar, e não é a taxa Pix da Nexa (3,99%, Premium
+          2,99%, mínimo de R$ 150). Confira o total antes de pagar.
+        </Text>
       </Card>
 
       {error ? (
@@ -73,7 +84,7 @@ export default function FundCardScreen() {
         </Text>
       ) : null}
 
-      <ActionButton label="Continuar" loading={working} onPress={startFunding} />
+      <ActionButton label={config.financialExecutionEnabled ? 'Continuar' : 'Indisponível no preview'} loading={working} disabled={!config.financialExecutionEnabled} onPress={startFunding} />
       <ActionButton label="Voltar" variant="secondary" onPress={() => router.back()} />
     </Screen>
   );

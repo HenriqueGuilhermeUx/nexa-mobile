@@ -14,6 +14,7 @@ import {
   Screen,
   Title,
 } from '@/components/ui';
+import { config, FINANCIAL_EXECUTION_BLOCKED_MESSAGE } from '@/config';
 import { loadNexaSession } from '@/lib/session';
 import {
   confirmDirectTransfer,
@@ -128,6 +129,10 @@ export default function SendNexaScreen() {
   }
 
   async function signAndSend() {
+    if (!config.financialExecutionEnabled) {
+      setError(FINANCIAL_EXECUTION_BLOCKED_MESSAGE);
+      return;
+    }
     if (!prepared?.transactionRequest) return;
     setError('');
     setWorking(true);

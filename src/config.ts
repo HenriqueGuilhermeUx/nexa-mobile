@@ -147,6 +147,14 @@ export const config = {
   androidTargetApi: Number(extra.androidTargetApi || 36),
 };
 
+/**
+ * Gate de preview: com a execução financeira desligada (perfil preview),
+ * nenhuma tela move dinheiro — nem via backend, nem via provedor terceiro.
+ * Cotação e leitura continuam; confirmar/assinar/pagar param aqui.
+ */
+export const FINANCIAL_EXECUTION_BLOCKED_MESSAGE =
+  'Preview seguro: a execução financeira está desligada neste ambiente. Você pode conferir preços e telas, mas nenhuma operação é executada agora.';
+
 export function assertPublicConfiguration() {
   if (!config.apiUrl.startsWith('https://')) {
     throw new Error('A API móvel deve usar HTTPS.');
