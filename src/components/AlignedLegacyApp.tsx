@@ -1801,6 +1801,9 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           <MenuTile icon="ID" title="Nexa ID" subtitle={nexaId || handle} onPress={() => setPage('nexaId')} />
           <MenuTile icon="◈" title="Carteira" subtitle="Ativos e carteira" onPress={() => setPage('wallet')} />
           <MenuTile icon="PJ" title="Nexa PJ" subtitle="Conta e USDC empresarial" onPress={() => router.push('/(app)/pj-wallet' as any)} />
+          {process.env.EXPO_PUBLIC_NEXA_MESA_ENABLED === 'true' && (
+            <MenuTile icon="RFQ" title="Nexa Mesa" subtitle="Solicitar cotação" onPress={() => router.push('/mesa' as any)} />
+          )}
         </View>
 
         <Text style={styles.menuSectionLabel}>MOVIMENTAR</Text>
