@@ -16,7 +16,23 @@ export const NEXA_PRICING = {
   checkoutMinFeeBrl: 4.99,
   // Rewards não tem percentual nesta fonte de preço: sem número verificado
   // que o backend cumpra, a copy não promete parcela nem rendimento.
+  /**
+   * Limite do parecer de 28/12/2026 para BTC/ETH/PAXG/Earn (Rewards):
+   * R$ 10 mil, e só sobe com IR apresentado e analisado. Base/período
+   * exatos são confirmados pelo backend — a tela não inventa período.
+   */
+  investLimitBrl: 10000,
 } as const;
+
+/** Linha de limite exibida antes de operar BTC/ETH/PAXG/Earn. */
+export function investLimitLine(): string {
+  return `Limite atual: ${formatBrl(NEXA_PRICING.investLimitBrl)} para WBTC, WETH, PAXG e Rewards (Earn), somados nas regras da Nexa. O limite só sobe com imposto de renda apresentado e analisado. A Nexa publica as informações de IR no app para você declarar.`;
+}
+
+/** Posição da Nexa: interface, nunca banco. */
+export function interfaceLine(): string {
+  return 'A Nexa é a interface da sua conta — não é banco. Os serviços regulados ficam com o parceiro financeiro; o cofre em dólar digital é seu e a Nexa não move esse dinheiro sem você.';
+}
 
 export function conversionPercent(isPremium: boolean): number {
   return isPremium ? NEXA_PRICING.premiumPercent : NEXA_PRICING.standardPercent;

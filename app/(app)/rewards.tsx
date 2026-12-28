@@ -33,6 +33,7 @@ import {
   withdrawRewardsFull,
 } from '@/lib/rewardsActions';
 import { nexaApi } from '@/lib/api';
+import { investLimitLine } from '@/lib/nexaPricing';
 import { parsePremiumStatus } from '@/lib/premiumStatus';
 import { loadNexaSession } from '@/lib/session';
 import { colors, radius, spacing } from '@/theme';
@@ -397,7 +398,7 @@ export default function RewardsScreen() {
     await waitForAction(accessToken, depositId);
     await savePending(null);
     await refreshActivity(accessToken);
-    setStatusText('USDC turbinado com sucesso.');
+    setStatusText('USDC separado no Rewards.');
   }
 
   async function startDepositFromBase(
@@ -432,7 +433,7 @@ export default function RewardsScreen() {
     await savePending(null);
     await refreshPosition(accessToken);
     await refreshActivity(accessToken);
-    setStatusText('USDC turbinado com sucesso.');
+    setStatusText('USDC separado no Rewards.');
   }
 
   async function continueBridge(
@@ -702,7 +703,7 @@ export default function RewardsScreen() {
       return;
     }
     if (!Number.isFinite(assetsInVault) || assetsInVault <= 0) {
-      setError('Você não possui USDC turbinado para resgatar.');
+      setError('Você não possui USDC no Rewards para resgatar.');
       return;
     }
 
@@ -755,6 +756,13 @@ export default function RewardsScreen() {
         Você escolhe quanto separar. O valor fica bloqueado enquanto participa.
         Seu USDC participa de estratégias elegíveis, com rendimento variável e condições conforme o produto e o plano.
       </Paragraph>
+      <Card>
+        <Text style={styles.muted}>{investLimitLine()}</Text>
+        <Text style={styles.muted}>
+          O Rewards (Earn) é apresentado só dentro do app. Rendimento não é
+          garantido e pode haver perda; você assina e a Nexa é a interface.
+        </Text>
+      </Card>
 
       {premium ? (
         <Card style={styles.premiumCard}>
@@ -786,7 +794,7 @@ export default function RewardsScreen() {
             setQuote(null);
           }}
           keyboardType="decimal-pad"
-          placeholder="1,00"
+          placeholder="Informe em USDC"
         />
         <ActionButton
           label="Participar do Rewards"

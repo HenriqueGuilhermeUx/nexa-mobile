@@ -9,6 +9,7 @@ import {
   Screen,
   Title,
 } from '@/components/ui';
+import { investLimitLine } from '@/lib/nexaPricing';
 import { colors, spacing } from '@/theme';
 
 export default function RewardsInfoScreen() {
@@ -19,6 +20,11 @@ export default function RewardsInfoScreen() {
       <Paragraph>
         O Rewards permite separar uma parte do seu USDC para participar de produtos elegíveis da Nexa.
       </Paragraph>
+
+      <Card>
+        <Text style={styles.title}>Limite</Text>
+        <Text style={styles.text}>{investLimitLine()}</Text>
+      </Card>
 
       <Card>
         <Text style={styles.title}>Saldo bloqueado</Text>

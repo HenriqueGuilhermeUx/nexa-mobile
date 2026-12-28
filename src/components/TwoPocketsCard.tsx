@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, radius, spacing } from '@/theme';
-import { formatBrl } from '@/lib/nexaPricing';
+import { formatBrl, interfaceLine } from '@/lib/nexaPricing';
 import { Phase2QaLauncher } from '@/components/phase2/Phase2QaLauncher';
 
 /**
@@ -60,6 +60,7 @@ export function TwoPocketsCard({
         Converter entre os bolsos custa 3,99% (Premium: 2,99%), mínimo de
         R$ 150. O preço completo aparece antes de confirmar.
       </Text>
+      <Text style={styles.priceLine}>{interfaceLine()}</Text>
       <Phase2QaLauncher />
     </View>
   );

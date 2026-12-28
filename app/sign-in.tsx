@@ -173,10 +173,10 @@ export default function SignInScreen() {
         onPress={openPasswordRecovery}
       />
       <ActionButton
-        label="Criar conta"
+        label="Ainda não tenho conta — entrar na lista de espera"
         variant="secondary"
         disabled={loading}
-        onPress={() => router.push('/sign-up-country' as any)}
+        onPress={() => router.push('/waitlist' as any)}
       />
 
       <Text style={styles.securityNote}>Biometria pode proteger o acesso depois do primeiro login neste aparelho.</Text>
