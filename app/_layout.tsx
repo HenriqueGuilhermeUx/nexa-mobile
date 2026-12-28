@@ -70,6 +70,7 @@ export default function RootLayout() {
             <Stack.Screen name="maya-premium" options={{ title: 'Maya · Consultoria Premium' }} />
             <Stack.Screen name="rewards-info" options={{ title: 'Sobre o Rewards' }} />
             <Stack.Screen name="tax-report" options={{ title: 'Imposto de Renda' }} />
+            <Stack.Screen name="mesa" options={{ title: 'Nexa Mesa' }} />
             <Stack.Screen name="premium-info" options={{ title: 'Sobre o Premium' }} />
             <Stack.Screen name="security" options={{ headerShown: false }} />
             <Stack.Screen
