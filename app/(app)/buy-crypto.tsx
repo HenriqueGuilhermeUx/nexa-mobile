@@ -33,6 +33,7 @@ import {
   Title,
 } from '@/components/ui';
 import { summarizeInvestQuote } from '@/lib/investSwapQuote';
+import { config, FINANCIAL_EXECUTION_BLOCKED_MESSAGE } from '@/config';
 import { interfaceLine, investLimitLine } from '@/lib/nexaPricing';
 import { loadNexaSession } from '@/lib/session';
 import {
@@ -317,6 +318,10 @@ function SponsoredConfirmation(props: {
   }
 
   async function execute() {
+    if (!config.financialExecutionEnabled) {
+      props.onError(FINANCIAL_EXECUTION_BLOCKED_MESSAGE);
+      return;
+    }
     props.onError('');
     let submittedHash = '';
     setIsLoading(true);
@@ -511,6 +516,10 @@ function SellConfirmation(props: {
   }
 
   async function execute() {
+    if (!config.financialExecutionEnabled) {
+      props.onError(FINANCIAL_EXECUTION_BLOCKED_MESSAGE);
+      return;
+    }
     setIsLoading(true);
     try {
       const provider = await wallet?.getProvider?.();

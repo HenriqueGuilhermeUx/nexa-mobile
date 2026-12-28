@@ -14,6 +14,7 @@ import {
   Screen,
   Title,
 } from '@/components/ui';
+import { config, FINANCIAL_EXECUTION_BLOCKED_MESSAGE } from '@/config';
 import { nexaApi } from '@/lib/api';
 import { NEXA_PRICING, priceAnswers } from '@/lib/nexaPricing';
 import { loadNexaSession } from '@/lib/session';
@@ -151,6 +152,10 @@ export default function NewOrderScreen() {
   }
 
   async function submit() {
+    if (!config.financialExecutionEnabled) {
+      setError(FINANCIAL_EXECUTION_BLOCKED_MESSAGE);
+      return;
+    }
     setError('');
     setPixStatus(null);
     const parsed = parseAmount(amount);

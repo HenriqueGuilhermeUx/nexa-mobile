@@ -32,6 +32,7 @@ import {
   type RewardsAuthorizationProof,
   withdrawRewardsFull,
 } from '@/lib/rewardsActions';
+import { config, FINANCIAL_EXECUTION_BLOCKED_MESSAGE } from '@/config';
 import { nexaApi } from '@/lib/api';
 import { investLimitLine } from '@/lib/nexaPricing';
 import { parsePremiumStatus } from '@/lib/premiumStatus';
@@ -517,6 +518,10 @@ export default function RewardsScreen() {
   }
 
   async function turbocharge() {
+    if (!config.financialExecutionEnabled) {
+      setError(FINANCIAL_EXECUTION_BLOCKED_MESSAGE);
+      return;
+    }
     if (pending) {
       setError('Já existe uma operação Rewards em andamento. Atualize o status antes de iniciar outra.');
       return;
@@ -698,6 +703,10 @@ export default function RewardsScreen() {
   }
 
   async function withdrawAll() {
+    if (!config.financialExecutionEnabled) {
+      setError(FINANCIAL_EXECUTION_BLOCKED_MESSAGE);
+      return;
+    }
     if (pending) {
       setError('Já existe uma operação Rewards em andamento. Atualize o status primeiro.');
       return;

@@ -29,6 +29,7 @@ import {
   shouldShowEcosystemProfileIntro,
 } from '@/lib/ecosystemOnboarding';
 import { BrandMark } from '@/components/ui';
+import { conversionCostLine } from '@/lib/nexaPricing';
 import { TwoPocketsCard } from '@/components/TwoPocketsCard';
 import CustodyScreen from '../../nexa-mobile/nexa-mobile/CustodyScreen';
 
@@ -54,8 +55,8 @@ function encodeUsdcTransfer(toAddress: string, amountUsdc: number) {
 
 const ASSETS = [
   { symbol: 'USDC', name: 'USDC', icon: 'U', tone: '#218BFF', description: 'Stablecoin ligada ao valor do dólar.' },
-  { symbol: 'BTC', name: 'Bitcoin tokenizado (WBTC)', icon: '₿', tone: '#F59E0B', description: 'WBTC: lastreado em BTC, não é BTC nativo.' },
-  { symbol: 'ETH', name: 'Ethereum tokenizado (WETH)', icon: 'Ξ', tone: '#8FA9FF', description: 'WETH: lastreado em ETH, não é ETH nativo.' },
+  { symbol: 'BTC', displaySymbol: 'WBTC', name: 'Bitcoin tokenizado (WBTC)', icon: '₿', tone: '#F59E0B', description: 'WBTC: lastreado em BTC, não é BTC nativo.' },
+  { symbol: 'ETH', displaySymbol: 'WETH', name: 'Ethereum tokenizado (WETH)', icon: 'Ξ', tone: '#8FA9FF', description: 'WETH: lastreado em ETH, não é ETH nativo.' },
   { symbol: 'PAXG', name: 'Ouro Digital', icon: 'Au', tone: '#D5E2EF', description: 'Ouro digital disponível na sua carteira Nexa.' },
 ];
 
@@ -1340,7 +1341,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
             <TouchableOpacity
               key={item.symbol}
               accessibilityRole="button"
-              accessibilityLabel={`Abrir ${item.name} (${item.symbol}), saldo ${amount(item.amount, item.symbol === 'USDC' ? 2 : 6)} ${item.symbol}`}
+              accessibilityLabel={`Abrir ${item.name} (${item.displaySymbol || item.symbol}), saldo ${amount(item.amount, item.symbol === 'USDC' ? 2 : 6)} ${item.displaySymbol || item.symbol}`}
               style={styles.assetListRow}
               activeOpacity={0.82}
               onPress={() => {
@@ -1356,11 +1357,11 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
               </View>
               <View style={styles.assetListIdentity}>
                 <Text style={styles.assetListName}>{item.name}</Text>
-                <Text style={styles.assetRowSymbol}>{item.symbol}</Text>
+                <Text style={styles.assetRowSymbol}>{item.displaySymbol || item.symbol}</Text>
               </View>
               <View style={styles.alignRight}>
                 <Text style={styles.assetListAmount}>
-                  {amount(item.amount, item.symbol === 'USDC' ? 2 : 6)} {item.symbol}
+                  {amount(item.amount, item.symbol === 'USDC' ? 2 : 6)} {item.displaySymbol || item.symbol}
                 </Text>
                 <Text style={styles.assetRowValue}>
                   {item.valueUsd > 0 ? 'US$ ' + amount(item.valueUsd, 2) : '—'}
@@ -1503,8 +1504,8 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
               accessibilityRole="button"
               accessibilityLabel={
                 item.symbol === 'USDC'
-                  ? `${item.name} (${item.symbol}), saldo ${amount(item.amount, 8)} ${item.symbol}`
-                  : `Converter para ${item.name} (${item.symbol}), saldo ${amount(item.amount, 8)} ${item.symbol}`
+                  ? `${item.name} (${item.displaySymbol || item.symbol}), saldo ${amount(item.amount, 8)} ${item.displaySymbol || item.symbol}`
+                  : `Converter para ${item.name} (${item.displaySymbol || item.symbol}), saldo ${amount(item.amount, 8)} ${item.displaySymbol || item.symbol}`
               }
               accessibilityState={{ disabled: item.symbol === 'USDC' }}
               style={styles.assetListRow}
@@ -1521,10 +1522,10 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
               </View>
               <View style={styles.assetListIdentity}>
                 <Text style={styles.assetListName}>{item.name}</Text>
-                <Text style={styles.assetRowSymbol}>{item.symbol}</Text>
+                <Text style={styles.assetRowSymbol}>{item.displaySymbol || item.symbol}</Text>
               </View>
               <View style={styles.alignRight}>
-                <Text style={styles.assetListAmount}>{amount(item.amount, 8)} {item.symbol}</Text>
+                <Text style={styles.assetListAmount}>{amount(item.amount, 8)} {item.displaySymbol || item.symbol}</Text>
                 {item.valueUsd > 0 ? (
                   <Text style={styles.assetRowValue}>US$ {amount(item.valueUsd, 2)}</Text>
                 ) : null}
@@ -1873,14 +1874,18 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
       <>
         <Text style={styles.pageTitle}>Depositar via Pix</Text>
         <Text style={styles.pageSubtitle}>
-          Gere uma cobrança Pix vinculada à sua conta Nexa. Após a confirmação, o crédito segue o fluxo operacional do backend.
+          Gere uma cobrança Pix vinculada à sua conta Nexa e receba dólar
+          digital (USDC) no seu Cofre em dólar digital. Taxa de conversão de
+          3,99% (Premium: 2,99%), mínimo de R$ 150 — o preço completo aparece
+          antes de gerar o Pix. Confirmação não é liquidação: a conversão
+          leva até 2 horas em horário comercial.
         </Text>
         <Card>
           <Text style={styles.formLabel}>Valor em reais</Text>
           <TextInput
             style={[styles.input, isPremium ? styles.premiumBorder : null]}
             accessibilityLabel="Valor em reais para depositar via Pix"
-            placeholder="R$ 100,00"
+            placeholder="R$ 150,00"
             placeholderTextColor="#64748b"
             value={depositAmountBrl}
             onChangeText={(value) => {
@@ -1943,7 +1948,10 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
       <>
         <Text style={styles.pageTitle}>Sacar via Pix</Text>
         <Text style={styles.pageSubtitle}>
-          Converta USDC do Saldo Nexa para BRL e solicite o Pix. A cotação pode ser consultada no preview sem executar a saída.
+          Converta USDC do seu Cofre em dólar digital para reais e solicite
+          o Pix para a sua própria conta (mesma titularidade). Taxa de
+          conversão de 3,99% (Premium: 2,99%). A cotação pode ser consultada
+          no preview sem executar a saída.
         </Text>
         <Card>
           <Text style={styles.formLabel}>Valor em USDC</Text>
@@ -1967,7 +1975,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
               <Text style={styles.quoteText}>USDC: {amount(withdrawQuote.amountUsdc, 8)}</Text>
               <Text style={styles.quoteText}>Pix estimado: {money(withdrawQuote.netBrl || 0)}</Text>
               <Text style={styles.quoteText}>
-                Taxas e proteção de liquidez já consideradas conforme a cotação apresentada.
+                {conversionCostLine()}
               </Text>
               <Text style={styles.formLabel}>Chave Pix</Text>
               <TextInput
