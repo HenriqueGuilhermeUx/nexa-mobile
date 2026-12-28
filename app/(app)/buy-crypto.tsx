@@ -33,6 +33,7 @@ import {
   Title,
 } from '@/components/ui';
 import { summarizeInvestQuote } from '@/lib/investSwapQuote';
+import { interfaceLine, investLimitLine } from '@/lib/nexaPricing';
 import { loadNexaSession } from '@/lib/session';
 import {
   ClientSponsorshipCredentials,
@@ -802,6 +803,13 @@ export default function BuyCryptoScreen() {
           ? 'Venda WBTC, WETH ou PAXG de volta para USDC na sua carteira. Confira o que você envia, o que recebe e o spread antes de confirmar.'
           : 'Use seu USDC para acessar WBTC (Bitcoin embrulhado), WETH (Ether embrulhado) ou PAXG (ouro tokenizado). Confira o que você envia, o que recebe e as condições antes de confirmar.'}
       </Paragraph>
+      <Card>
+        <Text style={styles.goldNote}>{investLimitLine()}</Text>
+        <Text style={styles.goldNote}>
+          Você assina a operação na sua carteira; a Nexa é a interface e cobra
+          a taxa mostrada na cotação. {interfaceLine()}
+        </Text>
+      </Card>
 
       <Card>
         <View style={styles.assetRow}>

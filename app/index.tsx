@@ -27,23 +27,23 @@ import { colors, radius, spacing } from '@/theme';
 
 const INTRO = [
   {
-    kicker: 'NEXA WALLET',
-    title: 'Sua wallet. Seus ativos.',
-    text: 'Conheça sua conta, sua carteira digital e as opções disponíveis. Você pode começar entendendo como tudo funciona, sem precisar depositar agora.',
+    kicker: 'DOIS BOLSOS. UMA CONTA. PREÇO NA CARA.',
+    title: 'Reais para o dia a dia. Dólar digital guardado por você.',
+    text: 'Conta em reais para gastar e Cofre em dólar digital (USDC) que é seu. Converter custa 3,99% (Premium: 2,99%), mínimo de R$ 150 — o preço completo aparece antes de confirmar.',
     symbol: 'N',
-    caption: 'Controle com experiência de fintech',
+    caption: 'A Nexa é a interface, não é banco',
   },
   {
     kicker: 'SIMPLES POR FORA',
     title: 'A tecnologia fica por trás.',
-    text: 'Crie sua conta, confirme sua identidade com segurança e acompanhe cada etapa no aplicativo. A verificação ajuda a prevenir fraudes.',
+    text: 'A abertura está pausada e acontece em ondas, pela lista de espera — sem depósito agora e sem data prometida. Quando chegar sua vez, a verificação de identidade continua exigida antes de operar.',
     symbol: '◎',
     caption: 'A Nexa cuida das etapas técnicas',
   },
   {
     kicker: 'COMECE PELO FAMILIAR',
     title: 'Comece pelo que você já conhece.',
-    text: 'Após a aprovação da identidade, conheça as opções de depósito por Pix e Open Finance. Confira os valores e as condições antes de confirmar.',
+    text: 'Quando sua conta abrir, você converte por Pix vendo sai, custa, cotação, chega e quando — antes de confirmar. Confirmação não é liquidação: você acompanha cada etapa.',
     symbol: 'PIX',
     caption: 'Identidade verificada → escolha como começar',
   },

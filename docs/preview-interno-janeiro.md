@@ -55,11 +55,21 @@ telas, mas não valida o pacote final.
 - [ ] Mínimo de saque exibido bate com o backend (se divergir, parar e
       registrar — não ajustar copy no chute).
 
-### BTC/ETH (tokenizado)
+### BTC/ETH/PAXG/Earn (parecer 28/12/2026)
 - [ ] Rótulos WBTC/WETH em toda a tela, com aviso de que é tokenizado,
       não o ativo nativo; nenhum "BTC"/"ETH" solto como se fosse nativo.
 - [ ] Preço completo, risco e pausa fail-closed quando a cotação não
       está disponível (sem botão de compra ativo sem preço válido).
+- [ ] Limite de R$ 10.000 (WBTC/WETH/PAXG/Rewards-Earn) visível antes de
+      operar, com "só sobe com IR apresentado e analisado" e publicação
+      de IR no app; conferir que o backend impõe o mesmo limite (a tela
+      sozinha não é a trava).
+- [ ] Earn/Rewards aparece só dentro do app (nada na intro/waitlist),
+      sem "turbinar" e sem promessa de rendimento.
+- [ ] Linha de interface visível (home e converter): Nexa não é banco,
+      regulado com o parceiro financeiro, cliente assina.
+- [ ] Intro e login coerentes com a pausa: dois bolsos/preço na cara,
+      "lista de espera" (nenhum "Criar conta" furando a fila).
 
 ### Premium real na tela
 - [ ] Conta Premium de teste: selo "PREMIUM ATIVO", taxa 2,99% e data
