@@ -327,7 +327,22 @@ function normalizeDirectProfile(response: any) {
   return normalizedProfile;
 }
 
+export interface MesaRequest {
+  id: string;
+  asset: 'USDC' | 'BTC' | 'ETH' | 'PAXG';
+  side: 'buy' | 'sell';
+  quantity: string;
+  status: 'pending_review';
+  createdAt: string;
+}
+
 export const nexaApi = {
+  mesaRequests(accessToken: string) {
+    return request<{ items: MesaRequest[] }>('/mesa/requests/me', { accessToken });
+  },
+  requestMesaQuote(accessToken: string, input: Pick<MesaRequest, 'asset' | 'side' | 'quantity'> & { idempotencyKey: string }) {
+    return request<MesaRequest>('/mesa/requests', { method: 'POST', accessToken, body: JSON.stringify(input) });
+  },
   countryCapabilities(countryCode: string) {
     return request<CountryCapabilities>(
       `/nexa-rails/v1/capabilities/${encodeURIComponent(countryCode)}`,
