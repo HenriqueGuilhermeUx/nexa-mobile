@@ -103,7 +103,6 @@ export default function PremiumInfoScreen() {
         <Text style={styles.title}>Benefícios</Text>
         <Text style={styles.text}>• Taxa de conversão de 2,99% (padrão: 3,99%), mínimo de R$ 150 por conversão</Text>
         <Text style={styles.text}>• Rewards: condições conforme o produto e o plano</Text>
-        <Text style={styles.text}>• Atendimento prioritário</Text>
         <Text style={styles.text}>• Recursos Premium identificados no próprio app</Text>
       </Card>
 

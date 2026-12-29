@@ -125,7 +125,7 @@ export default function AppleModeHome({
       <ProductCard
         eyebrow={isPremium ? 'VOCÊ É PREMIUM' : 'NEXA PREMIUM'}
         title={isPremium ? 'Sua experiência Nexa completa.' : 'Construa patrimônio mais rápido.'}
-        description={isPremium ? 'Ativos exclusivos, melhores condições e atendimento prioritário.' : 'Menores taxas, Ouro Digital, Bitcoin e atendimento prioritário por R$ 19,90/mês.'}
+        description={isPremium ? 'Melhores condições e benefícios Premium exibidos no app.' : 'Menores taxas, Ouro Digital e Bitcoin por R$ 19,90/mês.'}
         cta={isPremium ? 'Ver meus benefícios' : 'Quero ser Premium'}
         onPress={() => onNavigate('premium')}
         premium

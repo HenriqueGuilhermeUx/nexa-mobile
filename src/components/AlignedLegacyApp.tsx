@@ -1715,7 +1715,6 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
         <Card>
           <Text style={styles.benefit}>✓ Taxa de conversão de 2,99% nos dois sentidos (padrão: 3,99%)</Text>
           <Text style={styles.benefit}>✓ Rewards: condições conforme o produto e o plano</Text>
-          <Text style={styles.benefit}>✓ Atendimento prioritário</Text>
           <Text style={styles.benefit}>✓ Benefícios Premium exibidos diretamente no app</Text>
           <PrimaryButton
             title="Entender o Premium"
