@@ -29,6 +29,9 @@ export default function WaitlistScreen() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
+  // Posição/convite (prontidão 28/12, sem OTA): consulta opcional pós-join.
+  const [position, setPosition] = useState<number | null>(null);
+  const [invited, setInvited] = useState(false);
 
   async function join() {
     setError('');
@@ -69,6 +72,20 @@ export default function WaitlistScreen() {
         throw new Error('Não foi possível entrar na lista agora. Tente de novo em instantes.');
       }
       setDone(true);
+      try {
+        const pos = await fetch(`${config.apiUrl}/waitlist/position`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: normalizedEmail }),
+        });
+        if (pos.ok) {
+          const data = await pos.json();
+          if (typeof data?.position === 'number') setPosition(data.position);
+          if (data?.invited === true) setInvited(true);
+        }
+      } catch {
+        // Posição é informativa: falha não desfaz a entrada na lista.
+      }
     } catch (caught) {
       setError(
         caught instanceof Error
@@ -94,6 +111,22 @@ export default function WaitlistScreen() {
           Quando abrir, a verificação de identidade continua sendo exigida
           antes de operar.
         </Paragraph>
+        {invited ? (
+          <Card>
+            <Text style={styles.cardTitle}>Seu convite chegou.</Text>
+            <Text style={styles.cardText}>
+              A abertura chegou à sua vez. A verificação de identidade
+              continua sendo exigida antes de operar.
+            </Text>
+          </Card>
+        ) : position !== null ? (
+          <Card>
+            <Text style={styles.cardTitle}>Sua posição: {position}</Text>
+            <Text style={styles.cardText}>
+              A posição é só uma referência da fila — sem data prometida.
+            </Text>
+          </Card>
+        ) : null}
         <Card>
           <Text style={styles.cardTitle}>Dois bolsos. Uma conta. Preço na cara.</Text>
           <Text style={styles.cardText}>
