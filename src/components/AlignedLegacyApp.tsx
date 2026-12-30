@@ -394,6 +394,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
   const [page, setPage] = useState(initialPage || 'home');
   const [user, setUser] = useState<any>(initialUser || {});
   const [balances, setBalances] = useState<any>({ BRL: 0, USDC: 0, BTC: 0, ETH: 0, PAXG: 0 });
+  const [balancesStale, setBalancesStale] = useState(false);
   const [walletFirst, setWalletFirst] = useState<any>(null);
   const [payoutSubaccount, setPayoutSubaccount] = useState<any>(null);
   const [portfolio, setPortfolio] = useState<any>(null);
@@ -546,6 +547,10 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           ? legacyPortfolioResult.value
           : null;
 
+      setBalancesStale(
+        legacyBalanceResult.status === 'rejected' &&
+          walletFirstResult.status === 'rejected',
+      );
       const wfBalances = wf?.portfolio?.balances || {};
       const walletReady = wf?.portfolio?.walletReady === true;
       setBalances({
@@ -787,7 +792,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
   async function saveRecurring() {
     const value = Number(String(recurringAmount).replace(',', '.'));
     const day = Number(recurringDay || 5);
-    if (!value || value < 10) return setMessage('Valor mensal mínimo: R$ 10,00.');
+    if (!value || value < 150) return setMessage('Valor mensal mínimo: R$ 150,00.');
     if (!Number.isInteger(day) || day < 1 || day > 28) return setMessage('Escolha um dia entre 1 e 28.');
     try {
       setLoading(true);
@@ -928,7 +933,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
 
   async function createPixDeposit() {
     const value = Number(String(depositAmountBrl).replace(',', '.'));
-    if (!value || value < 10) return setMessage('Depósito Pix mínimo: R$ 10,00.');
+    if (!value || value < 150) return setMessage('Depósito Pix mínimo: R$ 150,00.');
     if (!config.financialExecutionEnabled) {
       return setMessage('Geração de cobrança Pix está bloqueada neste build de preview.');
     }
@@ -1287,6 +1292,7 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
           brlBalance={Number(balances.BRL || 0)}
           usdcBalance={Number(balances.USDC || 0)}
           loading={loading}
+          stale={balancesStale}
         />
 
         <View style={styles.quickActionsRow}>
@@ -2183,22 +2189,22 @@ export default function AlignedLegacyApp({ initialUser, token, onLogout, initial
               <Text style={styles.profileMenuArrow}>›</Text>
             </TouchableOpacity>
           ) : null}
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Ajuda. Falar com a equipe Nexa" style={styles.profileMenuRow} onPress={openNexaSupport}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Central Nexa. Maya e equipe num lugar só" style={styles.profileMenuRow} onPress={() => router.push('/central-nexa' as any)}>
             <View>
-              <Text style={styles.profileMenuTitle}>Ajuda</Text>
-              <Text style={styles.profileMenuText}>Falar com a equipe Nexa</Text>
+              <Text style={styles.profileMenuTitle}>Central Nexa</Text>
+              <Text style={styles.profileMenuText}>Maya e equipe num lugar só</Text>
             </View>
             <Text style={styles.profileMenuArrow}>›</Text>
           </TouchableOpacity>
           <TouchableOpacity
             accessibilityRole="link"
-            accessibilityLabel="Termos e privacidade. Documentos e políticas da Nexa"
+            accessibilityLabel="Termos de interface. Nexa é a interface, Transfero é o parceiro regulado"
             style={[styles.profileMenuRow, styles.profileMenuRowLast]}
-            onPress={() => Linking.openURL('https://trynexa.com.br/termos')}
+            onPress={() => router.push('/termos-interface' as any)}
           >
             <View>
-              <Text style={styles.profileMenuTitle}>Termos e privacidade</Text>
-              <Text style={styles.profileMenuText}>Documentos e políticas da Nexa</Text>
+              <Text style={styles.profileMenuTitle}>Termos de interface</Text>
+              <Text style={styles.profileMenuText}>Nexa é a interface; Transfero é o parceiro regulado</Text>
             </View>
             <Text style={styles.profileMenuArrow}>›</Text>
           </TouchableOpacity>

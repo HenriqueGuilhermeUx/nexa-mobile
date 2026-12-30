@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
+import { router } from 'expo-router';
 
 import { config } from '@/config';
 import { loadNexaSession } from '@/lib/session';
@@ -89,6 +90,8 @@ export default function NexaPjWalletScreen(){
     <Text style={styles.muted}>Sua empresa precisa estar aprovada e ter uma carteira externa empresarial vinculada por assinatura, separada da sua carteira Privy PF.</Text>
     <Pressable accessibilityRole="link" accessibilityLabel="Abrir cadastro e conexão PJ" style={styles.button} onPress={()=>void Linking.openURL('https://trynexa.com.br/merchant')}><Text style={styles.buttonText}>Abrir cadastro e conexão PJ</Text></Pressable>
    </View>}
+   <Pressable accessibilityRole="button" accessibilityLabel="Abrir checkout PJ caixa placa e link" style={styles.button} onPress={()=>router.push('/(app)/checkout-pj' as any)}><Text style={styles.buttonText}>Checkout PJ: caixa, placa e link</Text></Pressable>
+   <Text style={styles.muted}>Cobrança mínima de R$ 50, taxa de 3,99% com piso de R$ 4,99. Abre quando a Transfero liberar o Pix de terceiros (QFC).</Text>
    <Pressable accessibilityRole="button" accessibilityLabel="Atualizar carteira PJ" accessibilityState={{disabled:busy,busy}} style={styles.secondary} onPress={()=>void refresh()} disabled={busy}><Text style={styles.secondaryText}>Atualizar carteira PJ</Text></Pressable>
   </View>
   {verified?<View style={styles.card}>

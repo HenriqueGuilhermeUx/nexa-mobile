@@ -14,13 +14,16 @@ export function TwoPocketsCard({
   brlBalance,
   usdcBalance,
   loading = false,
+  stale = false,
 }: {
   brlBalance?: number | null;
   usdcBalance?: number | null;
   loading?: boolean;
+  /** Leitura falhou: mostrar "não atualizado", nunca saldo 0 falso. */
+  stale?: boolean;
 }) {
   const hasBrl = typeof brlBalance === 'number' && brlBalance > 0;
-  const usdcLabel = loading
+  const usdcLabel = loading || stale
     ? '—'
     : `US$ ${Number(usdcBalance || 0).toLocaleString('pt-BR', {
         minimumFractionDigits: 2,
@@ -34,7 +37,7 @@ export function TwoPocketsCard({
     >
       <View style={styles.pocket}>
         <Text style={styles.pocketKicker}>CONTA EM REAIS</Text>
-        {loading ? (
+        {loading || stale ? (
           <Text style={styles.pocketAmount}>—</Text>
         ) : hasBrl ? (
           <Text style={styles.pocketAmount}>{formatBrl(brlBalance as number)}</Text>
@@ -52,7 +55,9 @@ export function TwoPocketsCard({
         <Text style={styles.pocketKicker}>COFRE EM DÓLAR DIGITAL</Text>
         <Text style={styles.pocketAmount}>{usdcLabel}</Text>
         <Text style={styles.pocketHint}>
-          USDC guardado por você. A Nexa não move esse dinheiro sem você.
+          {stale
+            ? 'Saldo não atualizado agora — não é zero, é a leitura que falhou. Puxe para atualizar.'
+            : 'USDC guardado por você. A Nexa não move esse dinheiro sem você.'}
         </Text>
       </View>
 

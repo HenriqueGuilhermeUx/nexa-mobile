@@ -8,6 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppLockGate } from '@/components/AppLockGate';
 import { ForceUpdateGate } from '@/components/ForceUpdateGate';
+import { OfflineBanner } from '@/components/OfflineBanner';
 import { assertPublicConfiguration, config } from '@/config';
 import { initializeNexaNotifications } from '@/lib/nexaNotifications';
 import '@/lib/walletFirstProfilePatch';
@@ -52,6 +53,7 @@ export default function RootLayout() {
       >
         <PrivyElements config={{ appearance: { colorScheme: 'dark' } }} />
         <StatusBar style="light" />
+        <OfflineBanner />
         <AppLockGate>
           <Stack
             screenOptions={{
@@ -71,6 +73,9 @@ export default function RootLayout() {
             <Stack.Screen name="rewards-info" options={{ title: 'Sobre o Rewards' }} />
             <Stack.Screen name="tax-report" options={{ title: 'Imposto de Renda' }} />
             <Stack.Screen name="premium-info" options={{ title: 'Sobre o Premium' }} />
+            <Stack.Screen name="termos-interface" options={{ title: 'Termos de interface' }} />
+            <Stack.Screen name="central-nexa" options={{ title: 'Central Nexa' }} />
+            <Stack.Screen name="maya-controle" options={{ title: 'Maya · Controle' }} />
             <Stack.Screen name="security" options={{ headerShown: false }} />
             <Stack.Screen
               name="onboarding-pix"

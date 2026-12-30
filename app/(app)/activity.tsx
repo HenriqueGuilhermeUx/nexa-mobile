@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, Share, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 
-import { Badge, Card, Eyebrow, Paragraph, Screen, Title } from '@/components/ui';
+import { ActionButton, Badge, Card, Eyebrow, Paragraph, Screen, Title } from '@/components/ui';
 import { nexaApi, PixRedemption } from '@/lib/api';
 import { loadNexaSession } from '@/lib/session';
 import { colors, radius, spacing } from '@/theme';
@@ -95,6 +96,7 @@ function DepositCard({ deposit }: { deposit: any }) {
       {Number(live?.quotedUsdc || 0) > 0 && !completed ? (
         <KeyRow label="USDC em processamento" value={usdc(live.quotedUsdc)} />
       ) : null}
+      <DetailRows value={deposit} />
     </Card>
   );
 }
@@ -136,6 +138,7 @@ function RedemptionCard({ redemption }: { redemption: PixRedemption }) {
       {redemption.failureReason ? (
         <Text style={styles.failure}>A operação precisa de atenção da Nexa antes de continuar.</Text>
       ) : null}
+      <DetailRows value={redemption} />
     </Card>
   );
 }
@@ -163,15 +166,57 @@ function OrderCard({ order }: { order: any }) {
           ? brl(order.grossBrl)
           : usdc(order.amountUsdc)}
       </Text>
-
+      <DetailRows value={order} />
     </Card>
   );
 }
 
-type ActivityFilter = 'all' | 'deposit' | 'order' | 'redemption';
+function DetailRows({ value }: { value: any }) {
+  const [open, setOpen] = useState(false);
+  const rows: Array<[string, string]> = [
+    ['Identificador', String(value?.id || '—')],
+    ['Status', String(value?.status || value?.walletFirstStatus?.stage || '—')],
+    ['Taxa', value?.feeBrl != null ? brl(value.feeBrl) : value?.feePercent != null ? `${value.feePercent}%` : '—'],
+    ['Cotação', value?.rateBrl != null ? `R$ ${Number(value.rateBrl).toLocaleString('pt-BR', { maximumFractionDigits: 4 })}` : value?.nexaRateBrl != null ? `R$ ${Number(value.nexaRateBrl).toLocaleString('pt-BR', { maximumFractionDigits: 4 })}` : '—'],
+    ['Comprovante Pix', String(value?.endToEndId || '—')],
+    ['Hash', String(value?.txHash || value?.transactionHash || '—')],
+    ['Protocolo', String(value?.traceId || value?.externalId || '—')],
+  ];
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={open ? 'Ocultar detalhes da operação' : 'Ver detalhes e comprovante da operação'}
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen(!open)}
+        style={{ minHeight: 44, justifyContent: 'center' }}
+      >
+        <Text style={{ color: colors.cyan, fontWeight: '800' }}>
+          {open ? 'Ocultar detalhes' : 'Detalhes e comprovante'}
+        </Text>
+      </Pressable>
+      {open ? (
+        <>
+          {rows.map(([label, rowValue]) => (
+            <KeyRow key={label} label={label} value={rowValue} selectable />
+          ))}
+          <ActionButton
+            label="Falar sobre esta operação"
+            variant="secondary"
+            onPress={() => router.push('/central-nexa?topic=operacao' as any)}
+          />
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+type ActivityFilter = 'all' | 'deposit' | 'order' | 'redemption' | 'reais' | 'cofre';
 
 const FILTERS: Array<{ key: ActivityFilter; label: string }> = [
   { key: 'all', label: 'Todos' },
+  { key: 'reais', label: 'Conta em reais' },
+  { key: 'cofre', label: 'Cofre dólar digital' },
   { key: 'deposit', label: 'Entradas' },
   { key: 'order', label: 'Conversões' },
   { key: 'redemption', label: 'Saques' },
@@ -184,6 +229,7 @@ export default function ActivityScreen() {
   const [deposits, setDeposits] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [partial, setPartial] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -226,6 +272,11 @@ export default function ActivityScreen() {
       );
       setDeposits(enriched);
 
+      setPartial(
+        [ordersResult, redemptionsResult, depositsResult].some(
+          (result) => result.status === 'rejected',
+        ),
+      );
       if (
         ordersResult.status === 'rejected' &&
         redemptionsResult.status === 'rejected' &&
@@ -255,7 +306,31 @@ export default function ActivityScreen() {
   );
 
   const visibleActivity =
-    filter === 'all' ? activity : activity.filter((item) => item.kind === filter);
+    filter === 'all'
+      ? activity
+      : filter === 'reais'
+        ? activity.filter((item) => item.kind === 'deposit' || item.kind === 'redemption')
+        : filter === 'cofre'
+          ? activity.filter((item) => item.kind === 'order' || item.kind === 'redemption')
+          : activity.filter((item) => item.kind === filter);
+
+  function exportCsv() {
+    const lines = [
+      'data;tipo;status;valor_brl;valor_usdc;identificador',
+      ...visibleActivity.map((item) => {
+        const value: any = item.value;
+        return [
+          item.date,
+          item.kind,
+          String(value?.status || ''),
+          String(value?.amountBrl ?? value?.grossBrl ?? '').replace('.', ','),
+          String(value?.amountUsdc ?? '').replace('.', ','),
+          String(value?.id || ''),
+        ].join(';');
+      }),
+    ];
+    void Share.share({ title: 'Nexa · extrato (CSV)', message: lines.join('\n') });
+  }
 
   return (
     <Screen
@@ -293,6 +368,16 @@ export default function ActivityScreen() {
           </Pressable>
         ))}
       </View>
+
+      {partial && !error ? (
+        <Text accessibilityLiveRegion="polite" style={styles.error}>
+          Parte do histórico não carregou agora. O que aparece pode estar
+          incompleto — puxe para atualizar.
+        </Text>
+      ) : null}
+      {visibleActivity.length ? (
+        <ActionButton label="Exportar extrato em CSV" variant="secondary" onPress={exportCsv} />
+      ) : null}
 
       {visibleActivity.map((item) => {
         if (item.kind === 'deposit') {
