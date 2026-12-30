@@ -17,6 +17,12 @@ export default function FundCardScreen() {
   const [error, setError] = useState('');
 
   async function startFunding() {
+    // Plano B (30/12): cartão/funding de terceiro é fase 2 e fica atrás de
+    // flag própria OFF em todos os perfis atuais — nem deep link executa.
+    if (!config.fundCardEnabled) {
+      setError('Pagamento por cartão ainda não está disponível na Nexa. Use o Pix no fluxo Nexa quando a abertura chegar à sua vez.');
+      return;
+    }
     if (!config.financialExecutionEnabled) {
       setError(FINANCIAL_EXECUTION_BLOCKED_MESSAGE);
       return;
@@ -84,7 +90,7 @@ export default function FundCardScreen() {
         </Text>
       ) : null}
 
-      <ActionButton label={config.financialExecutionEnabled ? 'Continuar' : 'Indisponível no preview'} loading={working} disabled={!config.financialExecutionEnabled} onPress={startFunding} />
+      <ActionButton label={config.fundCardEnabled && config.financialExecutionEnabled ? 'Continuar' : 'Ainda não disponível'} loading={working} disabled={!config.fundCardEnabled || !config.financialExecutionEnabled} onPress={startFunding} />
       <ActionButton label="Voltar" variant="secondary" onPress={() => router.back()} />
     </Screen>
   );

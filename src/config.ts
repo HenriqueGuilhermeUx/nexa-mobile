@@ -85,6 +85,17 @@ const envReleaseChannel = String(
   process.env.EXPO_PUBLIC_NEXA_RELEASE_CHANNEL || '',
 ).trim();
 
+/**
+ * Fail-closed (30/12/2026): flag só liga com env explícita 'true' no perfil
+ * de build. Ausência NÃO cai mais para app.json > extra — antes, assistente,
+ * Open Finance/Efí e recorrência ligavam em qualquer perfil que não dissesse
+ * 'false' (inclusive preview), porque estavam true no extra. Quem liga é o
+ * perfil do eas.json, de forma explícita e auditável.
+ */
+function flagEnabled(value: string | undefined): boolean {
+  return String(value || '').trim().toLowerCase() === 'true';
+}
+
 const apiUrl =
   envApiUrl ||
   extra.apiUrl ||
@@ -98,32 +109,24 @@ export const config = {
   appBuild: String(Constants.expoConfig?.android?.versionCode || '124'),
   privyAppId: extra.privyAppId || '',
   privyClientId: extra.privyClientId || '',
-  financialExecutionEnabled:
-    envFinancialExecution === 'true' ||
-    (envFinancialExecution !== 'false' && extra.financialExecutionEnabled === true),
-  assistantEnabled:
-    envAssistantEnabled === 'true' ||
-    (envAssistantEnabled !== 'false' && extra.assistantEnabled === true),
-  efiOpenFinanceEnabled:
-    envEfiOpenFinanceEnabled === 'true' ||
-    (envEfiOpenFinanceEnabled !== 'false' && extra.efiOpenFinanceEnabled === true),
-  efiOpenFinanceRecurringEnabled:
-    envEfiOpenFinanceRecurringEnabled === 'true' ||
-    (envEfiOpenFinanceRecurringEnabled !== 'false' &&
-      extra.efiOpenFinanceRecurringEnabled === true),
-  ecosystemEnabled:
-    envEcosystemEnabled === 'true' ||
-    (envEcosystemEnabled !== 'false' && extra.ecosystemEnabled === true),
-  ecosystemOnboardingEnabled:
-    envEcosystemOnboardingEnabled === 'true' ||
-    (envEcosystemOnboardingEnabled !== 'false' &&
-      extra.ecosystemOnboardingEnabled === true),
-  docWalletEnabled:
-    envDocWalletEnabled === 'true' ||
-    (envDocWalletEnabled !== 'false' && extra.docWalletEnabled === true),
-  healthWalletEnabled:
-    envHealthWalletEnabled === 'true' ||
-    (envHealthWalletEnabled !== 'false' && extra.healthWalletEnabled === true),
+  financialExecutionEnabled: flagEnabled(envFinancialExecution),
+  assistantEnabled: flagEnabled(envAssistantEnabled),
+  mayaLevel2Enabled: flagEnabled(process.env.EXPO_PUBLIC_NEXA_MAYA_LEVEL2_ENABLED),
+  mayaPremiumEnabled: flagEnabled(process.env.EXPO_PUBLIC_NEXA_MAYA_PREMIUM_ENABLED),
+  /** Assinatura Premium no app (consentir/assinar/cancelar). OFF = só leitura de status. */
+  premiumSubscriptionEnabled: flagEnabled(
+    process.env.EXPO_PUBLIC_NEXA_PREMIUM_SUBSCRIPTION_ENABLED,
+  ),
+  /** Checkout PJ mobile (caixa/placa/link). Operar depende de QFC na Transfero. */
+  checkoutPjEnabled: flagEnabled(process.env.EXPO_PUBLIC_NEXA_CHECKOUT_PJ_ENABLED),
+  /** Cartão/funding de terceiro: fase 2, fora das diretrizes do Plano B. */
+  fundCardEnabled: flagEnabled(process.env.EXPO_PUBLIC_NEXA_FUND_CARD_ENABLED),
+  efiOpenFinanceEnabled: flagEnabled(envEfiOpenFinanceEnabled),
+  efiOpenFinanceRecurringEnabled: flagEnabled(envEfiOpenFinanceRecurringEnabled),
+  ecosystemEnabled: flagEnabled(envEcosystemEnabled),
+  ecosystemOnboardingEnabled: flagEnabled(envEcosystemOnboardingEnabled),
+  docWalletEnabled: flagEnabled(envDocWalletEnabled),
+  healthWalletEnabled: flagEnabled(envHealthWalletEnabled),
   docWalletUrl:
     envDocWalletUrl || extra.docWalletUrl || 'https://trydocwallet.com',
   healthWalletUrl:
