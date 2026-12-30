@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
+import { config } from '@/config';
 import { loadNexaSession } from '@/lib/session';
 import {
   MayaActionLogItem,
@@ -39,6 +40,32 @@ const ASSETS = [
 ] as const;
 
 export default function MayaControleScreen() {
+  // Gate também na rota (30/12): deep link sem a flag não abre a tela;
+  // o backend continua recusando sem as flags dele.
+  if (!config.mayaLevel2Enabled) {
+    return (
+      <ScrollView contentContainerStyle={styles.page}>
+        <Text style={styles.title}>Maya · Controle</Text>
+        <Text style={styles.text}>
+          Este controle ainda não está liberado neste build. A Maya segue
+          disponível no assistente, preparando e orientando — quem confirma
+          e assina é sempre você.
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Voltar"
+          style={styles.button}
+          onPress={() => router.back()}
+        >
+          <Text style={styles.buttonText}>Voltar</Text>
+        </Pressable>
+      </ScrollView>
+    );
+  }
+  return <MayaControleInner />;
+}
+
+function MayaControleInner() {
   const [token, setToken] = useState('');
   const [state, setState] = useState<MayaAuthorityState | null>(null);
   const [actions, setActions] = useState<MayaActionLogItem[]>([]);
@@ -277,6 +304,24 @@ export default function MayaControleScreen() {
               {intent.warnings.map((w) => (
                 <Text key={w} style={styles.text}>• {w}</Text>
               ))}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Revisar e confirmar no fluxo de converter"
+                style={styles.button}
+                onPress={() =>
+                  router.push(
+                    `/(app)/buy-crypto?asset=${encodeURIComponent(intent.asset)}&side=${intent.side}&amount=${intent.amountBrl}` as any,
+                  )
+                }
+              >
+                <Text style={styles.buttonText}>
+                  Revisar e confirmar em Converter (você assina)
+                </Text>
+              </Pressable>
+              <Text style={[styles.text, styles.muted]}>
+                A Maya só preparou. Nada é executado sem você revisar o preço
+                completo e assinar na sua carteira.
+              </Text>
             </View>
           ) : null}
         </View>

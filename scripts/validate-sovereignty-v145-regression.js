@@ -41,17 +41,22 @@ for (const item of bottomNav) {
   previousIndex = index;
 }
 
+// 30/12/2026: "Ajuda" virou "Central Nexa" (superfície autorizada nesta
+// rodada: Maya + WhatsApp/Theo + termos + anti-golpe) e "Termos e
+// privacidade" virou "Termos de interface" (termos internos da #233).
+// Os rótulos novos são exigidos com a mesma força; as demais opções e
+// a ordem (ecossistema depois das opções do perfil) seguem obrigatórias.
 for (const label of [
   '>Segurança<',
   '>Nexa ID<',
   '>Premium<',
-  '>Ajuda<',
-  '>Termos e privacidade<',
+  '>Central Nexa<',
+  '>Termos de interface<',
 ]) {
   assert(legacy.includes(label), `Existing Profile option missing: ${label}`);
 }
 
-const termsIndex = legacy.indexOf('Termos e privacidade');
+const termsIndex = legacy.indexOf('Termos de interface');
 const ecosystemIndex = legacy.indexOf('SOBERANIA DIGITAL');
 assert(termsIndex >= 0 && ecosystemIndex > termsIndex, 'Ecosystem must remain after existing Profile options');
 assert(legacy.includes('DocWallet Docs'), 'DocWallet Docs missing from Profile ecosystem');
