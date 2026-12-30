@@ -32,6 +32,7 @@ import {
   conversionCostLine,
   formatPercent,
   NEXA_PRICING,
+  cashOutMinLine,
   quoteValidityLine,
 } from '@/lib/nexaPricing';
 import { config, FINANCIAL_EXECUTION_BLOCKED_MESSAGE } from '@/config';
@@ -413,6 +414,14 @@ export default function CashOutScreen() {
       const nextQuote = await getWalletFirstExitQuote(accessToken, amount);
       setQuote(nextQuote);
       setPhase('quoted');
+      if (
+        Number(nextQuote.estimatedPayoutBrl || 0) <
+        NEXA_PRICING.cashOutMinNetBrl
+      ) {
+        setError(
+          `Este saque chegaria abaixo do mínimo de ${formatBrl(NEXA_PRICING.cashOutMinNetBrl)} líquidos. Aumente o valor para continuar — a exceção de resíduo/encerramento é confirmada pela Nexa, não por esta tela.`,
+        );
+      }
     } catch (caught) {
       setError(
         caught instanceof Error
@@ -788,6 +797,7 @@ export default function CashOutScreen() {
       <Card>
         <Badge>DA SUA WALLET</Badge>
         <View style={styles.spacer} />
+        <Text style={styles.validity}>{cashOutMinLine()}</Text>
         <Field
           label="Quanto USDC você quer sacar?"
           value={amountUsdc}
@@ -800,7 +810,7 @@ export default function CashOutScreen() {
           }}
           editable={!resumedActive}
           keyboardType="decimal-pad"
-          placeholder="Ex.: 10,00 USDC"
+          placeholder="Ex.: 30,00 USDC"
         />
         <ActionButton
           label={quote ? 'Atualizar estimativa' : 'Ver estimativa'}
@@ -837,7 +847,9 @@ export default function CashOutScreen() {
             das confirmações; você acompanha o status nesta tela e em
             Atividade. Confirmação não é liquidação.
           </Text>
-          {phase === 'quoted' ? (
+          {phase === 'quoted' &&
+          Number(quote.estimatedPayoutBrl || 0) >=
+            NEXA_PRICING.cashOutMinNetBrl ? (
             <ActionButton
               label="Continuar"
               onPress={prepareExit}

@@ -124,6 +124,10 @@ export interface RegistrationData {
   phone?: string;
   password: string;
   communicationConsents?: { email:boolean; whatsapp:boolean; telegram:boolean };
+  /** Convite da lista de espera (onda). O backend continua fail-closed:
+   *  sem convite válido/onda aberta, nenhum cadastro é criado. */
+  waitlistInvite?: boolean;
+  waitlistWave?: string;
 }
 
 export interface CountryCapabilities {
@@ -755,5 +759,90 @@ export const nexaApi = {
       accessToken,
       body: JSON.stringify(data),
     });
+  },
+
+  // --- Gaps 30/12/2026: superfícies gated (flag OFF = nenhuma chamada) ---
+  // Termos de interface: aceite versionado. Backend gated recusa fora do gate.
+  acceptInterfaceTerms(accessToken: string, version: string) {
+    return request<any>('/user/interface-terms/accept', {
+      method: 'POST',
+      accessToken,
+      body: JSON.stringify({ version }),
+    });
+  },
+
+  // Premium USDC direto (parâmetros 29/12): consentimento revogável,
+  // 1ª mensalidade a 3,99%, carência de 5 dias, avisos 7/3/1, aniversário.
+  // As rotas vivem atrás da flag do backend; sem ela, 503 e nada cobra.
+  premiumConsent(accessToken: string, version: string) {
+    return request<any>('/premium/consent', {
+      method: 'POST',
+      accessToken,
+      body: JSON.stringify({ version }),
+    });
+  },
+
+  premiumSubscribe(accessToken: string, clientRequestId: string) {
+    return request<any>('/premium/subscribe', {
+      method: 'POST',
+      accessToken,
+      body: JSON.stringify({ clientRequestId }),
+    });
+  },
+
+  premiumCancel(accessToken: string) {
+    return request<any>('/premium/cancel', { method: 'POST', accessToken });
+  },
+
+  premiumRevokeConsent(accessToken: string) {
+    return request<any>('/premium/consent/revoke', {
+      method: 'POST',
+      accessToken,
+    });
+  },
+
+  // Checkout PJ (motor #392 + presencial #409, flag do backend OFF;
+  // operar depende de QFC/Pix de terceiros na Transfero).
+  checkoutPosAuth(slug: string, pin: string, terminalCode?: string) {
+    return request<any>('/pos/auth', {
+      method: 'POST',
+      body: JSON.stringify({ slug, pin, terminalCode }),
+    });
+  },
+
+  checkoutPosCreateCharge(
+    posToken: string,
+    data: { amount: number; description?: string; clientRequestId: string },
+  ) {
+    return request<any>('/pos/charges', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${posToken}` },
+      body: JSON.stringify({ ...data, chargeCurrency: 'BRL' }),
+    });
+  },
+
+  checkoutPosRecent(posToken: string) {
+    return request<any>('/pos/charges/recent?limit=10', {
+      headers: { Authorization: `Bearer ${posToken}` },
+    });
+  },
+
+  checkoutCreatePaymentLink(
+    accessToken: string,
+    data: { amountBrl?: number; description?: string; clientRequestId: string },
+  ) {
+    return request<any>('/merchant/payment-links', {
+      method: 'POST',
+      accessToken,
+      body: JSON.stringify(data),
+    });
+  },
+
+  checkoutListPaymentLinks(accessToken: string) {
+    return request<any>('/merchant/payment-links', { accessToken });
+  },
+
+  checkoutPosTerminals(accessToken: string) {
+    return request<any>('/merchant/pos/terminals', { accessToken });
   },
 };
