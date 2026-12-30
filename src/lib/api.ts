@@ -232,6 +232,60 @@ export interface StaffAttentionResponse {
   sensitivePayloadIncluded?: boolean;
 }
 
+export interface MayaAuthorityState {
+  level: number;
+  level2Actions: string[];
+  grantedAt?: string | null;
+  revokedAt?: string | null;
+  draftsToday: number;
+  maxDraftsPerDay: number;
+  memoryOptIn: boolean;
+  preferences: Record<string, string>;
+  routines: MayaRoutine[];
+  financialExecution: false;
+  advisorEnabled: boolean;
+}
+
+export interface MayaRoutine {
+  id: string;
+  kind: 'daily_briefing' | 'weekly_review';
+  time: string;
+  weekdays: number[];
+  enabled: boolean;
+  createdAt: string;
+}
+
+export interface MayaActionLogItem {
+  id: string;
+  action: string;
+  detail: string;
+  levelAtTime: number;
+  draft?: { title: string; body: string } | null;
+  createdAt: string;
+}
+
+export interface MayaPreparedIntent {
+  id: string;
+  asset: string;
+  assetLabel: string;
+  side: 'buy' | 'sell';
+  amountBrl: number;
+  spreadPercent: number;
+  status: 'prepared';
+  requiresClientConfirmation: true;
+  executedByMaya: false;
+  expiresAt: string;
+  confirmRoute: string;
+  warnings: string[];
+}
+
+export interface MayaUsageSnapshot {
+  exposureBrl: number;
+  monthGrossBrl: number;
+  irStatus: 'none' | 'submitted' | 'approved' | 'rejected';
+  approvedLimitBrl?: number | null;
+}
+
 export interface AssistantChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -389,6 +443,128 @@ export const nexaApi = {
   assistantAttention(accessToken: string) {
     return request<StaffAttentionResponse>('/staff/attention', {
       accessToken,
+    });
+  },
+
+// Maya Nível 2 + conselheira (gated no backend; flags OFF recusam).
+  mayaAuthority(accessToken: string) {
+    return request<{ success: boolean; state: MayaAuthorityState }>(
+      '/staff/maya/authority',
+      { accessToken },
+    );
+  },
+
+  grantMayaLevel2(accessToken: string, actions: string[]) {
+    return request<{ success: boolean; state: MayaAuthorityState }>(
+      '/staff/maya/grant',
+      { method: 'POST', accessToken, body: JSON.stringify({ actions }) },
+    );
+  },
+
+  revokeMayaDelegation(accessToken: string) {
+    return request<{ success: boolean; state: MayaAuthorityState }>(
+      '/staff/maya/revoke',
+      { method: 'POST', accessToken, body: JSON.stringify({}) },
+    );
+  },
+
+  runMayaAction(
+    accessToken: string,
+    action: string,
+    followupFor?: string,
+  ) {
+    return request<{ success: boolean; action: string; result: any }>(
+      '/staff/maya/actions/run',
+      {
+        method: 'POST',
+        accessToken,
+        body: JSON.stringify({ action, followupFor }),
+      },
+    );
+  },
+
+  mayaActions(accessToken: string) {
+    return request<{ success: boolean; actions: MayaActionLogItem[] }>(
+      '/staff/maya/actions',
+      { accessToken },
+    );
+  },
+
+  addMayaRoutine(accessToken: string, kind: string, time: string) {
+    return request<{ success: boolean; routine: MayaRoutine }>(
+      '/staff/maya/routines',
+      { method: 'POST', accessToken, body: JSON.stringify({ kind, time }) },
+    );
+  },
+
+  removeMayaRoutine(accessToken: string, id: string) {
+    return request<{ success: boolean; removed: boolean }>(
+      '/staff/maya/routines/remove',
+      { method: 'POST', accessToken, body: JSON.stringify({ id }) },
+    );
+  },
+
+  setMayaMemory(
+    accessToken: string,
+    optIn: boolean,
+    preferences: Record<string, string> = {},
+  ) {
+    return request<{ success: boolean; state: MayaAuthorityState }>(
+      '/staff/maya/memory',
+      {
+        method: 'POST',
+        accessToken,
+        body: JSON.stringify({ optIn, preferences }),
+      },
+    );
+  },
+
+  mayaAdvisorAlerts(accessToken: string, usage: MayaUsageSnapshot) {
+    return request<{
+      success: boolean;
+      alerts: Array<{ kind: string; title: string; summary: string }>;
+    }>('/staff/maya/advisor/alerts', {
+      method: 'POST',
+      accessToken,
+      body: JSON.stringify({ usage }),
+    });
+  },
+
+  mayaPrepareTrade(
+    accessToken: string,
+    input: {
+      asset: 'WBTC' | 'WETH' | 'USDC';
+      side: 'buy' | 'sell';
+      amountBrl: number;
+      usage: MayaUsageSnapshot;
+    },
+  ) {
+    return request<{
+      success: boolean;
+      intent?: MayaPreparedIntent;
+      reason?: string;
+      message?: string;
+    }>('/staff/maya/advisor/prepare-trade', {
+      method: 'POST',
+      accessToken,
+      body: JSON.stringify(input),
+    });
+  },
+
+  mayaAdvisorFeed(accessToken: string, usage: MayaUsageSnapshot) {
+    return request<{
+      success: boolean;
+      items: Array<{
+        id: string;
+        title: string;
+        summary: string;
+        dueAt?: string | null;
+        source: string;
+      }>;
+    }>('/staff/maya/advisor/feed', {
+      method: 'POST',
+      accessToken,
+      body: JSON.stringify({ usage, attentionItems: [] }),
     });
   },
 
