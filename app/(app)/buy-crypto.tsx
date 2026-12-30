@@ -34,7 +34,7 @@ import {
 } from '@/components/ui';
 import { summarizeInvestQuote } from '@/lib/investSwapQuote';
 import { config, FINANCIAL_EXECUTION_BLOCKED_MESSAGE } from '@/config';
-import { interfaceLine, investLimitLine } from '@/lib/nexaPricing';
+import { interfaceLine, investLimitLine, swapLimitsLine } from '@/lib/nexaPricing';
 import { loadNexaSession } from '@/lib/session';
 import {
   ClientSponsorshipCredentials,
@@ -614,6 +614,7 @@ export default function BuyCryptoScreen() {
   const params = useLocalSearchParams<{
     asset?: string | string[];
     amount?: string | string[];
+    side?: string | string[];
   }>();
   const requestedAsset = firstParam(params.asset);
   const initialAsset: Asset =
@@ -625,7 +626,9 @@ export default function BuyCryptoScreen() {
   const initialAmount = firstParam(params.amount) || '';
 
   const [asset, setAsset] = useState<Asset>(initialAsset);
-  const [direction, setDirection] = useState<'buy' | 'sell'>('buy');
+  const [direction, setDirection] = useState<'buy' | 'sell'>(
+    firstParam(params.side) === 'sell' ? 'sell' : 'buy',
+  );
   const [amount, setAmount] = useState(initialAmount);
   const [quote, setQuote] = useState<any>(null);
   const [prepared, setPrepared] = useState<any>(null);
@@ -814,6 +817,11 @@ export default function BuyCryptoScreen() {
       </Paragraph>
       <Card>
         <Text style={styles.goldNote}>{investLimitLine()}</Text>
+        <Text style={styles.goldNote}>{swapLimitsLine()}</Text>
+        <Text style={styles.goldNote}>
+          Sua posição no limite de R$ 10 mil e o andamento do IR aparecem em
+          Imposto de Renda, dentro do app.
+        </Text>
         <Text style={styles.goldNote}>
           Você assina a operação na sua carteira; a Nexa é a interface e cobra
           a taxa mostrada na cotação. {interfaceLine()}
