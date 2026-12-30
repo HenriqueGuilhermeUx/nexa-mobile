@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -32,6 +33,46 @@ export default function WaitlistScreen() {
   // Posição/convite (prontidão 28/12, sem OTA): consulta opcional pós-join.
   const [position, setPosition] = useState<number | null>(null);
   const [invited, setInvited] = useState(false);
+  const [wave, setWave] = useState('');
+  const [checking, setChecking] = useState(false);
+
+  // Consultar a posição depois (30/12): o e-mail fica só no aparelho para
+  // reabrir a consulta sem redigitar. Nada de conta/senha é guardado.
+  useEffect(() => {
+    AsyncStorage.getItem('nexa_waitlist_email')
+      .then((saved) => {
+        if (saved) setEmail(saved);
+      })
+      .catch(() => {});
+  }, []);
+
+  async function checkPosition(rawEmail: string) {
+    const normalizedEmail = rawEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError('Informe o e-mail usado na lista para consultar sua posição.');
+      return;
+    }
+    setChecking(true);
+    setError('');
+    try {
+      const pos = await fetch(`${config.apiUrl}/waitlist/position`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: normalizedEmail }),
+      });
+      if (!pos.ok) throw new Error('Não foi possível consultar agora. Tente de novo em instantes.');
+      const data = await pos.json();
+      setPosition(typeof data?.position === 'number' ? data.position : null);
+      setInvited(data?.invited === true);
+      setWave(String(data?.wave || data?.inviteWave || ''));
+      setDone(true);
+      AsyncStorage.setItem('nexa_waitlist_email', normalizedEmail).catch(() => {});
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Não foi possível consultar agora.');
+    } finally {
+      setChecking(false);
+    }
+  }
 
   async function join() {
     setError('');
@@ -82,6 +123,8 @@ export default function WaitlistScreen() {
           const data = await pos.json();
           if (typeof data?.position === 'number') setPosition(data.position);
           if (data?.invited === true) setInvited(true);
+          setWave(String(data?.wave || data?.inviteWave || ''));
+          AsyncStorage.setItem('nexa_waitlist_email', normalizedEmail).catch(() => {});
         }
       } catch {
         // Posição é informativa: falha não desfaz a entrada na lista.
@@ -115,9 +158,18 @@ export default function WaitlistScreen() {
           <Card>
             <Text style={styles.cardTitle}>Seu convite chegou.</Text>
             <Text style={styles.cardText}>
-              A abertura chegou à sua vez. A verificação de identidade
-              continua sendo exigida antes de operar.
+              A abertura chegou à sua vez{wave ? ` (onda ${wave})` : ''}. A
+              verificação de identidade continua sendo exigida antes de
+              operar, e nenhum depósito é pedido para começar.
             </Text>
+            <ActionButton
+              label="Começar meu cadastro"
+              onPress={() =>
+                router.push(
+                  `/sign-up?invite=1&email=${encodeURIComponent(email.trim().toLowerCase())}${wave ? `&wave=${encodeURIComponent(wave)}` : ''}` as any,
+                )
+              }
+            />
           </Card>
         ) : position !== null ? (
           <Card>
@@ -135,6 +187,12 @@ export default function WaitlistScreen() {
             R$ 150 — o preço completo aparece antes de confirmar.
           </Text>
         </Card>
+        <ActionButton
+          label="Atualizar minha posição"
+          variant="secondary"
+          loading={checking}
+          onPress={() => checkPosition(email)}
+        />
         <ActionButton label="Já tenho uma conta" onPress={() => router.replace('/sign-in')} />
       </Screen>
     );
@@ -198,6 +256,13 @@ export default function WaitlistScreen() {
 
       {error ? <Text accessibilityLiveRegion="assertive" style={styles.error}>{error}</Text> : null}
       <ActionButton label="Entrar na lista de espera" loading={loading} onPress={join} />
+      <ActionButton
+        label="Já estou na lista — ver minha posição"
+        variant="secondary"
+        loading={checking}
+        disabled={loading}
+        onPress={() => checkPosition(email)}
+      />
       <ActionButton
         label="Já tenho uma conta"
         variant="secondary"

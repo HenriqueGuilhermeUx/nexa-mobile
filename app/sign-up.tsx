@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePrivy } from '@privy-io/expo';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -22,7 +22,17 @@ function digits(value: string) {
 
 export default function SignUpScreen() {
   const privy = usePrivy() as any;
-  const params = useLocalSearchParams<{ countryCode?: string }>();
+  const params = useLocalSearchParams<{
+    countryCode?: string;
+    invite?: string;
+    email?: string;
+    wave?: string;
+  }>();
+  // Abertura em ondas (30/12): cadastro só com convite da lista. Sem
+  // convite, a tela explica e manda para a lista — e o backend segue
+  // fail-closed mesmo se alguém forçar a rota.
+  const hasInvite = String(params.invite || '') === '1';
+  const inviteWave = String(params.wave || '').trim();
   const countryCode = String(params.countryCode || 'BR').trim().toUpperCase();
   const isBrazil = countryCode === 'BR';
 
@@ -36,6 +46,12 @@ export default function SignUpScreen() {
   const [consentTelegram,setConsentTelegram] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const invitedEmail = String(params.email || '').trim().toLowerCase();
+    if (invitedEmail) setEmail(invitedEmail);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function validateForm() {
     const normalizedEmail = email.trim().toLowerCase();
@@ -90,6 +106,8 @@ export default function SignUpScreen() {
           whatsapp:consentWhatsApp,
           telegram:consentTelegram,
         },
+        waitlistInvite: hasInvite,
+        waitlistWave: inviteWave || undefined,
       });
       const tokens = tokensFromLogin(response);
       await saveNexaSession({
@@ -126,6 +144,19 @@ export default function SignUpScreen() {
           ? 'Cadastre-se uma vez. Depois, confirme seu e-mail por código para ativar sua carteira; a verificação de identidade vem em seguida.'
           : 'Cadastre-se uma vez, confirme seu e-mail por código para ativar sua carteira e depois valide sua identidade conforme seu país.'}
       </Paragraph>
+      {hasInvite ? (
+        <Paragraph>
+          Seu convite da lista de espera{inviteWave ? ` (onda ${inviteWave})` : ''} foi
+          reconhecido. Use o mesmo e-mail da lista; a verificação de
+          identidade continua sendo exigida antes de operar.
+        </Paragraph>
+      ) : (
+        <Paragraph>
+          A abertura está em ondas, para quem está na lista de espera.
+          Sem convite, o cadastro não é criado — entre na lista para ser
+          avisado quando chegar a sua vez, sem data prometida.
+        </Paragraph>
+      )}
 
       <Field
         label="Nome completo"
@@ -202,12 +233,19 @@ export default function SignUpScreen() {
           O Telegram só será utilizado após você vincular seu chat.
         </Text>
       </View>
-      <ActionButton
-        label="Criar conta e ativar carteira"
-        loading={loading}
-        disabled={!privy?.isReady}
-        onPress={createAccount}
-      />
+      {hasInvite ? (
+        <ActionButton
+          label="Criar conta e ativar carteira"
+          loading={loading}
+          disabled={!privy?.isReady}
+          onPress={createAccount}
+        />
+      ) : (
+        <ActionButton
+          label="Entrar na lista de espera"
+          onPress={() => router.replace('/waitlist')}
+        />
+      )}
       <Text style={styles.country}>País de residência: {countryCode}</Text>
       <ActionButton
         label="Trocar país"
@@ -222,7 +260,9 @@ export default function SignUpScreen() {
         onPress={() => router.replace('/sign-in')}
       />
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Text accessibilityLiveRegion="assertive" style={styles.error}>{error}</Text>
+      ) : null}
     </Screen>
   );
 }

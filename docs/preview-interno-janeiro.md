@@ -15,11 +15,29 @@ operação financeira é ativada por este preview.
   rotulagem honesta WBTC/WETH (tokenizado, não nativo), sem promessa de
   rendimento nem de Pix na hora.
 
-## Perfil de build (já existe no eas.json)
+## Perfil de build (eas.json, corrigido em 30/12/2026)
 
-Perfil `preview`: distribuição interna, API de staging
-(`nexa-backend-wallet-v15-staging`), `EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED=false`,
-Android em APK. Não criar perfil novo nem apontar para produção.
+Perfil `preview`: distribuição interna (APK Android, canal
+`primeiros-nexa-preview`), **API de produção**
+(`nexa-backend-p2u0`) para provar o app atual de verdade — lista de
+espera/posição, status Premium e Maya respondem como em produção — com
+`EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED=false`: nenhuma tela move
+dinheiro, depósitos/cadastros seguem fechados no backend e a assinatura
+Premium/checkout PJ param no gate de execução. Maya Nível 2 visível
+(`EXPO_PUBLIC_NEXA_MAYA_LEVEL2_ENABLED=true`; o backend continua recusando
+sem as flags dele). Open Finance/Efí, ecossistema/DocWallet/HealthWallet e
+cartão (fund-card) desligados explicitamente — flag ausente não liga mais
+nada pelo `extra` do app.json (fail-closed em `src/config.ts`).
+
+Correções da mesma rodada: `production-safe-preview` não tem mais execução
+financeira `true` (era o nome prometendo mais que a config) e
+`production-apk` saiu do canal `production` (canal
+`production-apk-internal`, execução desligada) — APK interno não recebe OTA
+de produção. No perfil `production` (Plano B registrado): Efí/Open
+Finance, ecossistema, fund-card, Maya Nível 2, assinatura Premium e
+checkout PJ ficam `false` explícitos até decisão do Henrique; execução e
+assistente seguem como estavam (o gate de depósito é o backend +
+homologação Transfero).
 
 ## Instalação (passo do Henrique, quando decidir)
 
@@ -30,8 +48,10 @@ Android em APK. Não criar perfil novo nem apontar para produção.
    e instalar (permitir instalação pelo navegador, se o aparelho pedir).
 3. iOS: exige aparelho registrado (UDID) na conta Apple e build
    `--platform ios` no mesmo perfil; sem registro, não instala.
-4. Conferir no app que o ambiente é o de preview/staging antes de
-   qualquer login de teste. Conta de teste apenas; nada de cliente real.
+4. Conferir no app que é o build de preview (execução desligada: telas de
+   dinheiro mostram o aviso de preview seguro) antes de qualquer login.
+   Conta de teste apenas; nada de cliente real. A API é a de produção só
+   para leitura/status — não tentar depósito/cadastro, que seguem fechados.
 
 Alternativa sem build: `npx expo start --dev-client` com um dev client
 já instalado no aparelho de teste, na mesma rede — serve para conferir

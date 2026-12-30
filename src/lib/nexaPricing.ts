@@ -11,6 +11,16 @@ export const NEXA_PRICING = {
   premiumMonthlyBrl: 19.9,
   /** Mínimo por conversão para pessoa física. */
   minPersonalBrl: 150,
+  /** Saque Pix: mínimo de R$ 150 LÍQUIDO (o que chega), decisão 29/12.
+   *  Exceção só para resíduo/encerramento confirmado pela Nexa. */
+  cashOutMinNetBrl: 150,
+  /** Limites do swap WBTC/WETH/PAXG aprovados 29/12 (exibidos antes da cotação). */
+  swapMinUsd: 10,
+  swapMaxPerOpUsd: 1000,
+  swapMaxPerDayUsd: 1000,
+  swapMaxOpsPerDay: 10,
+  /** Swap no Premium: operação mínima de R$ 300. */
+  swapPremiumMinBrl: 300,
   /** Checkout PJ: cobrança mínima e taxa mínima por cobrança. */
   checkoutMinBrl: 50,
   checkoutMinFeeBrl: 4.99,
@@ -31,7 +41,26 @@ export function investLimitLine(): string {
 
 /** Posição da Nexa: interface, nunca banco. */
 export function interfaceLine(): string {
-  return 'A Nexa é a interface da sua conta — não é banco. Os serviços regulados ficam com o parceiro financeiro; o cofre em dólar digital é seu e a Nexa não move esse dinheiro sem você.';
+  return 'A Nexa é a interface da sua conta — não é banco. Os serviços regulados ficam com o parceiro financeiro (Transfero); o cofre em dólar digital é seu e a Nexa não move esse dinheiro sem você.';
+}
+
+/** Mínimo de saque exibido antes da cotação (regra 29/12). */
+export function cashOutMinLine(): string {
+  return `Saque mínimo: ${formatBrl(NEXA_PRICING.cashOutMinNetBrl)} líquidos — é o valor que precisa chegar na sua chave Pix, já sem a taxa. Abaixo disso, o saque não é processado; a única exceção é resíduo ou encerramento de conta confirmado pela Nexa.`;
+}
+
+/** Limites do swap exibidos antes da cotação (regras 29/12). */
+export function swapLimitsLine(): string {
+  return `Limites por operação: mínimo de US$ ${NEXA_PRICING.swapMinUsd}, máximo de US$ ${NEXA_PRICING.swapMaxPerOpUsd.toLocaleString('pt-BR')} por operação e US$ ${NEXA_PRICING.swapMaxPerDayUsd.toLocaleString('pt-BR')} por dia, até ${NEXA_PRICING.swapMaxOpsPerDay} operações por dia. No Premium, a operação mínima é de ${formatBrl(NEXA_PRICING.swapPremiumMinBrl)}.`;
+}
+
+/** Taxa do checkout PJ: maior entre 3,99% e o piso de R$ 4,99. */
+export function checkoutFeeBrl(amountBrl: number): number {
+  if (!Number.isFinite(amountBrl) || amountBrl <= 0) return 0;
+  return Math.max(
+    (amountBrl * NEXA_PRICING.standardPercent) / 100,
+    NEXA_PRICING.checkoutMinFeeBrl,
+  );
 }
 
 export function conversionPercent(isPremium: boolean): number {
