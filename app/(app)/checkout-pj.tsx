@@ -196,11 +196,11 @@ export default function CheckoutPjScreen() {
           <ActionButton
             label="Compartilhar cobrança"
             variant="secondary"
-            onPress={() =>
-              Share.share({
+            onPress={() => {
+              void Share.share({
                 message: `Pague com a Nexa: código ${publicToken}. Confirmação não é liquidação; você acompanha cada etapa.`,
-              })
-            }
+              });
+            }}
           />
         </Card>
       ) : null}
