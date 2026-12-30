@@ -773,6 +773,49 @@ export default function RewardsScreen() {
         </Text>
       </Card>
 
+      <Card>
+        <Text style={styles.sectionTitle}>Transparência do Earn</Text>
+        {(() => {
+          const grossApy = currentApyPercent(vault);
+          const nexaSharePercent = premium ? 10 : 30;
+          const vaultName = String(
+            vault?.vault?.name || vault?.vault?.strategy || vault?.name || '',
+          ).trim();
+          if (grossApy === null) {
+            return (
+              <Text style={styles.muted}>
+                Os números do vault ainda não foram verificados para esta
+                conta, então não mostramos estimativa. Quando estiver
+                liberado, você verá aqui, antes de assinar: APY bruto do
+                vault, a fatia da Nexa ({nexaSharePercent}% no seu plano;
+                30% padrão, 10% Premium) e o líquido estimado — sem promessa,
+                porque o rendimento varia e pode haver perda.
+              </Text>
+            );
+          }
+          const netApy = grossApy * (1 - nexaSharePercent / 100);
+          return (
+            <>
+              <Text style={styles.muted}>
+                APY bruto do vault{vaultName ? ` (${vaultName})` : ''}:{' '}
+                {grossApy.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% ao ano
+                (variável, informado pelo provedor).
+              </Text>
+              <Text style={styles.muted}>
+                Fatia da Nexa sobre o rendimento: {nexaSharePercent}% (
+                {premium ? 'Premium' : 'padrão'}; 30% padrão, 10% Premium).
+              </Text>
+              <Text style={styles.muted}>
+                Líquido estimado para você:{' '}
+                {netApy.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% ao ano,
+                antes de custos de rede. Estimativa não é promessa: pode
+                render menos, nada, ou haver perda.
+              </Text>
+            </>
+          );
+        })()}
+      </Card>
+
       {premium ? (
         <Card style={styles.premiumCard}>
           <Badge tone="success">PREMIUM ATIVO</Badge>
@@ -910,7 +953,7 @@ export default function RewardsScreen() {
       ) : null}
 
       {statusText ? <Text style={styles.status}>{statusText}</Text> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="assertive" style={styles.error}>{error}</Text> : null}
       {loading ? <Text style={styles.loading}>Atualizando Rewards…</Text> : null}
 
       <Text style={styles.disclaimer}>
