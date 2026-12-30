@@ -445,16 +445,22 @@ export default function NewOrderScreen() {
           />
         </Card>
       )}
-      <ActionButton
-        label="Trazer dinheiro via Open Finance"
-        variant="secondary"
-        onPress={() => router.push('/open-finance')}
-      />
-      <ActionButton
-        label="Cartão · Apple Pay · Google Pay"
-        variant="secondary"
-        onPress={() => router.push('/(app)/fund-card' as any)}
-      />
+      {/* Plano B (30/12): Open Finance/Efí e cartão são superfícies fora das
+          diretrizes atuais — só aparecem com flag explícita ligada. */}
+      {config.efiOpenFinanceEnabled ? (
+        <ActionButton
+          label="Trazer dinheiro via Open Finance"
+          variant="secondary"
+          onPress={() => router.push('/open-finance')}
+        />
+      ) : null}
+      {config.fundCardEnabled ? (
+        <ActionButton
+          label="Cartão · Apple Pay · Google Pay"
+          variant="secondary"
+          onPress={() => router.push('/(app)/fund-card' as any)}
+        />
+      ) : null}
 
       <Text style={styles.microcopy}>
         Antes de pagar, você vê o valor e acompanha cada etapa. Nenhuma cobrança é repetida automaticamente.

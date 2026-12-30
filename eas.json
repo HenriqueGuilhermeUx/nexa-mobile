@@ -9,18 +9,42 @@
       "distribution": "internal",
       "channel": "development",
       "env": {
-        "EXPO_PUBLIC_NEXA_API_URL": "https://nexa-backend-wallet-v15-staging.onrender.com/api/v1",
+        "EXPO_PUBLIC_NEXA_API_URL": "https://nexa-backend-p2u0.onrender.com/api/v1",
         "EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED": "false",
-        "EXPO_PUBLIC_NEXA_RELEASE_CHANNEL": "development"
+        "EXPO_PUBLIC_NEXA_RELEASE_CHANNEL": "development",
+        "EXPO_PUBLIC_NEXA_ASSISTANT_ENABLED": "true",
+        "EXPO_PUBLIC_NEXA_MAYA_LEVEL2_ENABLED": "true",
+        "EXPO_PUBLIC_NEXA_MAYA_PREMIUM_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_PREMIUM_SUBSCRIPTION_ENABLED": "true",
+        "EXPO_PUBLIC_NEXA_CHECKOUT_PJ_ENABLED": "true",
+        "EXPO_PUBLIC_NEXA_FUND_CARD_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_RECURRING_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_ECOSYSTEM_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_ECOSYSTEM_ONBOARDING_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_DOCWALLET_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_HEALTHWALLET_ENABLED": "false"
       }
     },
     "preview": {
       "distribution": "internal",
       "channel": "primeiros-nexa-preview",
       "env": {
-        "EXPO_PUBLIC_NEXA_API_URL": "https://nexa-backend-wallet-v15-staging.onrender.com/api/v1",
+        "EXPO_PUBLIC_NEXA_API_URL": "https://nexa-backend-p2u0.onrender.com/api/v1",
         "EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED": "false",
-        "EXPO_PUBLIC_NEXA_RELEASE_CHANNEL": "preview"
+        "EXPO_PUBLIC_NEXA_RELEASE_CHANNEL": "preview",
+        "EXPO_PUBLIC_NEXA_ASSISTANT_ENABLED": "true",
+        "EXPO_PUBLIC_NEXA_MAYA_LEVEL2_ENABLED": "true",
+        "EXPO_PUBLIC_NEXA_MAYA_PREMIUM_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_PREMIUM_SUBSCRIPTION_ENABLED": "true",
+        "EXPO_PUBLIC_NEXA_CHECKOUT_PJ_ENABLED": "true",
+        "EXPO_PUBLIC_NEXA_FUND_CARD_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_RECURRING_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_ECOSYSTEM_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_ECOSYSTEM_ONBOARDING_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_DOCWALLET_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_HEALTHWALLET_ENABLED": "false"
       },
       "android": {
         "buildType": "apk"
@@ -34,17 +58,17 @@
         "EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED": "true",
         "EXPO_PUBLIC_NEXA_RELEASE_CHANNEL": "production",
         "EXPO_PUBLIC_NEXA_ASSISTANT_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_API_URL": "https://nexa-backend-p2u0.onrender.com/api/v1",
-        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_RECURRING_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_ECOSYSTEM_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_ECOSYSTEM_ONBOARDING_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_DOCWALLET_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_HEALTHWALLET_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_DOCWALLET_URL": "https://trydocwallet.com",
-        "EXPO_PUBLIC_NEXA_HEALTHWALLET_URL": "https://mydatamed.com/healthwallet",
-        "EXPO_PUBLIC_NEXA_DOCWALLET_PLAY_STORE_URL": "https://play.google.com/store/apps/details?id=br.com.alternativeventures.docwalletdocs",
-        "EXPO_PUBLIC_NEXA_HEALTHWALLET_PLAY_STORE_URL": "https://play.google.com/store/apps/details?id=br.com.healthwallet.app"
+        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_RECURRING_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_ECOSYSTEM_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_ECOSYSTEM_ONBOARDING_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_DOCWALLET_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_HEALTHWALLET_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_MAYA_LEVEL2_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_MAYA_PREMIUM_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_PREMIUM_SUBSCRIPTION_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_CHECKOUT_PJ_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_FUND_CARD_ENABLED": "false"
       },
       "android": {
         "buildType": "app-bundle"
@@ -55,20 +79,20 @@
       "channel": "production-safe-preview",
       "env": {
         "EXPO_PUBLIC_NEXA_API_URL": "https://nexa-backend-p2u0.onrender.com/api/v1",
-        "EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_ASSISTANT_ENABLED": "true",
+        "EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED": "false",
         "EXPO_PUBLIC_NEXA_RELEASE_CHANNEL": "production-safe-preview",
-        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_API_URL": "https://nexa-backend-p2u0.onrender.com/api/v1",
-        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_RECURRING_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_ECOSYSTEM_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_ECOSYSTEM_ONBOARDING_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_DOCWALLET_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_HEALTHWALLET_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_DOCWALLET_URL": "https://trydocwallet.com",
-        "EXPO_PUBLIC_NEXA_HEALTHWALLET_URL": "https://mydatamed.com/healthwallet",
-        "EXPO_PUBLIC_NEXA_DOCWALLET_PLAY_STORE_URL": "https://play.google.com/store/apps/details?id=br.com.alternativeventures.docwalletdocs",
-        "EXPO_PUBLIC_NEXA_HEALTHWALLET_PLAY_STORE_URL": "https://play.google.com/store/apps/details?id=br.com.healthwallet.app"
+        "EXPO_PUBLIC_NEXA_ASSISTANT_ENABLED": "true",
+        "EXPO_PUBLIC_NEXA_MAYA_LEVEL2_ENABLED": "true",
+        "EXPO_PUBLIC_NEXA_MAYA_PREMIUM_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_PREMIUM_SUBSCRIPTION_ENABLED": "true",
+        "EXPO_PUBLIC_NEXA_CHECKOUT_PJ_ENABLED": "true",
+        "EXPO_PUBLIC_NEXA_FUND_CARD_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_RECURRING_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_ECOSYSTEM_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_ECOSYSTEM_ONBOARDING_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_DOCWALLET_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_HEALTHWALLET_ENABLED": "false"
       },
       "android": {
         "buildType": "apk"
@@ -137,24 +161,24 @@
     },
     "production-apk": {
       "distribution": "internal",
-      "channel": "production",
+      "channel": "production-apk-internal",
       "autoIncrement": false,
       "env": {
         "EXPO_PUBLIC_NEXA_API_URL": "https://nexa-backend-p2u0.onrender.com/api/v1",
-        "EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_RELEASE_CHANNEL": "production",
+        "EXPO_PUBLIC_NEXA_FINANCIAL_EXECUTION_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_RELEASE_CHANNEL": "production-apk-internal",
         "EXPO_PUBLIC_NEXA_ASSISTANT_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_API_URL": "https://nexa-backend-p2u0.onrender.com/api/v1",
-        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_RECURRING_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_ECOSYSTEM_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_ECOSYSTEM_ONBOARDING_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_DOCWALLET_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_HEALTHWALLET_ENABLED": "true",
-        "EXPO_PUBLIC_NEXA_DOCWALLET_URL": "https://trydocwallet.com",
-        "EXPO_PUBLIC_NEXA_HEALTHWALLET_URL": "https://mydatamed.com/healthwallet",
-        "EXPO_PUBLIC_NEXA_DOCWALLET_PLAY_STORE_URL": "https://play.google.com/store/apps/details?id=br.com.alternativeventures.docwalletdocs",
-        "EXPO_PUBLIC_NEXA_HEALTHWALLET_PLAY_STORE_URL": "https://play.google.com/store/apps/details?id=br.com.healthwallet.app"
+        "EXPO_PUBLIC_NEXA_MAYA_LEVEL2_ENABLED": "true",
+        "EXPO_PUBLIC_NEXA_MAYA_PREMIUM_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_PREMIUM_SUBSCRIPTION_ENABLED": "true",
+        "EXPO_PUBLIC_NEXA_CHECKOUT_PJ_ENABLED": "true",
+        "EXPO_PUBLIC_NEXA_FUND_CARD_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_EFI_OPEN_FINANCE_RECURRING_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_ECOSYSTEM_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_ECOSYSTEM_ONBOARDING_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_DOCWALLET_ENABLED": "false",
+        "EXPO_PUBLIC_NEXA_HEALTHWALLET_ENABLED": "false"
       },
       "android": {
         "buildType": "apk"
