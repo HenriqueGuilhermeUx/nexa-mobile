@@ -115,6 +115,54 @@ export default function TaxReportScreen() {
         A Nexa calcula o custo médio, o ganho de cada mês e o que vai na sua declaração, com base nas operações feitas aqui.
       </Paragraph>
 
+      <Card>
+        <Text style={styles.title}>Seu limite de R$ 10 mil (WBTC/WETH/PAXG/Earn)</Text>
+        <Text style={styles.text}>
+          Limite atual: R$ 10.000 somados, contando a exposição e o acumulado
+          bruto do mês (vender reduz a exposição, mas não devolve espaço no
+          mês). O limite só sobe com imposto de renda apresentado e
+          analisado pela Nexa.
+        </Text>
+        <Text style={styles.text}>
+          Estado do seu IR: ainda não apresentado nesta conta. Quando a
+          apresentação abrir, você envia pelo canal seguro indicado aqui e
+          acompanha: apresentado → em análise → analisado/recusado. Nunca
+          envie documento de IR por e-mail comum ou WhatsApp.
+        </Text>
+        <ActionButton
+          label="Apresentar IR — abre no gate"
+          variant="secondary"
+          onPress={() =>
+            setError(
+              'A apresentação do IR abre junto com WBTC/WETH/Earn, no gate de abertura. Nada foi enviado agora.',
+            )
+          }
+        />
+        {report ? (
+          <ActionButton
+            label="Exportar informe em CSV"
+            variant="secondary"
+            onPress={() => {
+              const csv = [
+                'mes;vendido_brl;ganho_brl;isento;darf_brl;codigo_darf;vencimento',
+                ...report.months.map((m) =>
+                  [
+                    m.month,
+                    m.alienationsBrl.toFixed(2).replace('.', ','),
+                    (m.gainsBrl + m.lossesBrl).toFixed(2).replace('.', ','),
+                    m.exempt ? 'sim' : 'nao',
+                    m.taxBrl.toFixed(2).replace('.', ','),
+                    m.darfCode || '',
+                    m.darfDueDate || '',
+                  ].join(';'),
+                ),
+              ].join('\n');
+              void Share.share({ title: `Nexa IR ${report.year} (CSV)`, message: csv });
+            }}
+          />
+        ) : null}
+      </Card>
+
       <View style={styles.years}>
         {years.map((y) => (
           <Pressable
